@@ -61,7 +61,7 @@ What it does:
 
 ## 4. Mic placement & single-take camera framing
 
-Anyone watching a video of a muted Apple trackpad playing *Carol of the Bells* or *Wipe Out* will reasonably assume you dubbed audio in post. Solve that in camera:
+Anyone watching a video of a muted Apple trackpad playing *Carol of the Bells* or *Silver Bells* will reasonably assume you dubbed audio in post. Solve that in camera:
 
 ### Microphone placement
 - Position a close external mic (cardioid condenser, dynamic, or a phone recorder on a mini tripod) **2–4 inches above the trackpad, angled down toward the glass**.
@@ -86,23 +86,23 @@ Shoot **one continuous uncut take** (4K 16:9 landscape with a little breathing r
 ### Path A — External USB-C Magic Trackpad (`--external`, tested live)
 
 ```bash
-# Holiday Glass Bells takes (100% public domain — recognizable in two seconds)
+# Holiday Glass Bells takes (recognizable in two seconds)
 ./trackpad-drum-solo play carol-of-the-bells --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 ./trackpad-drum-solo play jingle-bells       --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-drum-solo play silver-bells       --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 
-# Blue Man Group & iconic rock/electronic takes
+# Blue Man Group PVC + linear funk percussion showcase
 ./trackpad-drum-solo play blue-man-glass     --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo play wipe-out           --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo play seven-nation-army  --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 ```
 
-*(Add `--glass glass_profile.json` if you calibrated, or `--no-voice` to skip the 2-second deadpan trackpad-voice cold open.)*
+*(Shortcut: `./trackpad-drum-solo demo` defaults to `carol-of-the-bells`. Add `--glass glass_profile.json` if you calibrated, or `--no-voice` to skip the 2-second deadpan trackpad-voice cold open.)*
 
 ### Path B — Built-in MacBook Pro Trackpad (drop `--external`)
 
 ```bash
-./trackpad-drum-solo play carol-of-the-bells --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo demo                    --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-drum-solo demo                --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-drum-solo play silver-bells   --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-drum-solo play blue-man-glass --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
 ```
 
 ### Tuning `--slice-ms` & checking HID latency telemetry
@@ -122,7 +122,7 @@ Live playback locks to `mach_absolute_time()` wall clock and adapts slice spacin
 ### Thermal etiquette between takes
 - **Wait 60–90 seconds between full live takes** so the Taptic Engine coil cools completely.
 - **Do not loop live haptic runs back-to-back** (see `os6/nospeaker` Issue #15). The 5-second rolling thermal governor protects against intra-solo spikes, and a brief pause between takes protects against cumulative heat.
-- Watch the live thermal bar in the TUI: all 9 presets stay green (`< 0.35`, peak `0.1288–0.2747 / 0.55`) with zero hard clamping.
+- Watch the live thermal bar in the TUI: all 4 curated presets stay green (`< 0.35`, well under the `0.55` cap) with zero hard clamping.
 
 ---
 

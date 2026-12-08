@@ -11,7 +11,7 @@ func printUsage() {
     USAGE:
       trackpad-drum-solo play <slug|score.json> [options]
       trackpad-drum-solo list                           List all built-in presets from presets/_manifest.json
-      trackpad-drum-solo demo [options]                 Shortcut for presets/blue-man-glass.json
+      trackpad-drum-solo demo [options]                 Shortcut for presets/carol-of-the-bells.json
       trackpad-drum-solo calibrate [options]            10s gentle glass resonance calibration
       trackpad-drum-solo voices [--glass <path>]        List all 19 voice specs (12 drums + 6 PVC + bell)
 
@@ -100,9 +100,10 @@ func printPresetsList() {
     }
     print("")
     print("  Play any preset by short slug:")
-    let sampleSlug = manifest.presets.first?.slug ?? "wipe-out"
+    let sampleSlug = manifest.presets.first?.slug ?? "carol-of-the-bells"
     print("    ./trackpad-drum-solo play \(sampleSlug) --external")
-    print("    ./trackpad-drum-solo play \(sampleSlug) --preview")
+    print("    ./trackpad-drum-solo play jingle-bells --external")
+    print("    ./trackpad-drum-solo play silver-bells --preview")
     print("")
 }
 
@@ -210,7 +211,7 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
     }
 
     guard let requestedScoreArg = scorePath else {
-        failCLI("play requires <slug|score.json>. Example: ./trackpad-drum-solo play wipe-out --external (or run ./trackpad-drum-solo list)", code: 64)
+        failCLI("play requires <slug|score.json>. Example: ./trackpad-drum-solo play carol-of-the-bells --external (or run ./trackpad-drum-solo list)", code: 64)
     }
     let resolvedScorePath = resolveScorePath(requestedScoreArg)
 
@@ -345,7 +346,7 @@ case "list":
     printPresetsList()
 
 case "demo":
-    let defaultDemo = resolveRepoRelativePath("presets/blue-man-glass.json")
+    let defaultDemo = resolveRepoRelativePath("presets/carol-of-the-bells.json")
     handlePlayCommand(defaultScorePath: defaultDemo, options: subArgs)
 
 case "calibrate":

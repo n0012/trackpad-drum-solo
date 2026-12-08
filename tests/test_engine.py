@@ -3,13 +3,13 @@
 
 Validates:
   - schema/solo.schema.json (19 voices: 12 percussion + 6 PVC tubes + 1 crystalline bell) & presets/_manifest.json
-  - All 9 built-in musical presets (schema, dramaturgy, thermal headroom, musicality)
+  - All 4 built-in musical presets (schema, dramaturgy, thermal headroom, musicality)
   - Schema & dramaturgy rejection rules in tools/verify_score.py
   - Issue #15 thermal governor edge cases (soft ducking, hard cool-gap clamp, buzz throttling, 6-tone cap)
   - hat_closed -> hat_open choke physics & zero-bend crystalline bell synthesis
   - Rudiment expansion (single, flam, drag, double, buzz) & swing
   - Glass profile retuning (--glass dead-spot dodge, peak pull, glass_calibrated mode)
-  - Non-silent, non-clipping 44.1 kHz 16-bit mono WAV synthesis for all 9 presets
+  - Non-silent, non-clipping 44.1 kHz 16-bit mono WAV synthesis for all 4 presets
 """
 
 from __future__ import annotations
@@ -137,22 +137,18 @@ class TestSchemaAndManifest(unittest.TestCase):
         self.assertEqual(len(profile["response_db"]), 32)
         self.assertEqual(len(profile["recommended_pvc_hz"]), 6)
 
-    def test_manifest_lists_all_nine_presets(self) -> None:
+    def test_manifest_lists_all_four_presets(self) -> None:
         self.assertTrue(MANIFEST_PATH.is_file())
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["default_demo_slug"], "carol-of-the-bells")
         slugs = [p["slug"] for p in manifest["presets"]]
         self.assertEqual(
             slugs,
             [
                 "carol-of-the-bells",
                 "jingle-bells",
-                "wipe-out",
-                "seven-nation-army",
-                "around-the-world",
-                "we-will-rock-you",
+                "silver-bells",
                 "blue-man-glass",
-                "electro-robot-pocket",
-                "rudiment-showcase",
             ],
         )
         for entry in manifest["presets"]:
@@ -246,26 +242,21 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         bell_hz = {round(float(h["hz"]), 2) for h in bell_hits if "hz" in h}
         self.assertTrue({523.25, 587.33, 659.25, 698.46, 783.99}.issubset(bell_hz))
 
-    def test_wipe_out_preset(self) -> None:
-        score = self._assert_preset_healthy("wipe-out.json", 152.0, require_choke=True, max_breakdown_ratio=0.50)
-        all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
-        ghosts = [h for h in all_hits if h["vel"] <= 0.32]
-        accents = [h for h in all_hits if h["voice"] in {"tom_high", "tom_mid", "tom_floor", "snare"} and h["vel"] >= 0.94]
-        self.assertGreaterEqual(len(ghosts), 15)
-        self.assertGreaterEqual(len(accents), 20)
-
-    def test_seven_nation_army_preset(self) -> None:
-        score = self._assert_preset_healthy("seven-nation-army.json", 124.0, require_choke=True, max_breakdown_ratio=0.50)
+    def test_silver_bells_preset(self) -> None:
+        score = self._assert_preset_healthy(
+            "silver-bells.json", 90.0, require_choke=True, max_breakdown_ratio=0.50
+        )
         self.assertEqual(score["timing"]["swing"], 0.0)
         all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
-        voices_used = {h["voice"] for h in all_hits}
-        for i in range(1, 7):
-            self.assertIn(f"pvc_{i}", voices_used)
-        # Verify signature dotted/triplet riff steps (10.67 / 13.33) and G->A hz build (440 Hz)
-        steps_mod16 = {round(h["step"] % 16.0, 2) for h in all_hits}
-        self.assertIn(10.67, steps_mod16)
-        self.assertIn(13.33, steps_mod16)
-        self.assertTrue(any(h.get("hz") == 440.0 for h in all_hits))
+        bell_hits = [h for h in all_hits if h["voice"] == "bell"]
+        self.assertGreaterEqual(len(bell_hits), 80)
+        bell_hz = [round(float(h["hz"]), 2) for h in bell_hits if "hz" in h]
+        self.assertTrue(all(392.0 <= hz <= 1046.5 for hz in bell_hz))
+        self.assertTrue(
+            {440.0, 466.16, 523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 1046.5}.issubset(set(bell_hz))
+        )
+        steps_mod8 = {round(h["step"] % 8.0, 2) for h in bell_hits}
+        self.assertTrue({0.0, 2.67, 5.33}.issubset(steps_mod8))
 
     def test_blue_man_glass_preset(self) -> None:
         score = self._assert_preset_healthy("blue-man-glass.json", 124.0, require_choke=True, max_breakdown_ratio=0.50)
@@ -279,30 +270,12 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         rudiments_used = {h.get("rudiment", "single") for h in all_hits}
         self.assertTrue({"flam", "drag", "double", "buzz"}.issubset(rudiments_used))
 
-    def test_electro_robot_pocket_preset(self) -> None:
-        score = self._assert_preset_healthy("electro-robot-pocket.json", 120.0, require_choke=True, max_breakdown_ratio=0.50)
-        self.assertEqual(score["timing"]["swing"], 0.0)
-        all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
-        voices_used = {h["voice"] for h in all_hits}
-        self.assertIn("cowbell", voices_used)
-        self.assertIn("clap", voices_used)
-        self.assertIn("pvc_6", voices_used)
-
-    def test_rudiment_showcase_preset(self) -> None:
-        score = self._assert_preset_healthy("rudiment-showcase.json", 132.0, require_choke=True, max_breakdown_ratio=0.50)
-        all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
-        rudiments_used = {h.get("rudiment", "single") for h in all_hits}
-        self.assertTrue({"flam", "drag", "double", "buzz"}.issubset(rudiments_used))
-        # Confirm true 32nd-note subdivisions (.5 step fractions) in finale
-        has_32nd = any((h["step"] * 2) % 2 == 1 for h in all_hits)
-        self.assertTrue(has_32nd, "Expected 32nd-note .5 step subdivisions in rudiment-showcase")
-
     def test_verify_cli_json_output(self) -> None:
         proc = subprocess.run(
             [
                 sys.executable,
                 str(TOOLS_DIR / "verify_score.py"),
-                str(PRESETS_DIR / "blue-man-glass.json"),
+                str(PRESETS_DIR / "carol-of-the-bells.json"),
                 "--glass",
                 str(DEFAULT_GLASS_PATH),
                 "--json",
@@ -314,7 +287,7 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["telemetry"]["slug"], "blue-man-glass")
+        self.assertEqual(payload["telemetry"]["slug"], "carol-of-the-bells")
 
 
 class TestValidationRejections(unittest.TestCase):
@@ -632,7 +605,7 @@ class TestWavSynthesisEndToEnd(unittest.TestCase):
     def test_render_all_manifest_presets_to_wav(self) -> None:
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         entries = manifest["presets"]
-        self.assertEqual(len(entries), 9)
+        self.assertEqual(len(entries), 4)
 
         env_dir = os.environ.get("TDS_RENDER_OUT_DIR")
         tmp_ctx = None if env_dir else tempfile.TemporaryDirectory(prefix="tds_renders_")

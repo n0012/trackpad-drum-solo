@@ -481,8 +481,8 @@ func loadPresetManifest() -> PresetManifest? {
     return try? JSONDecoder().decode(PresetManifest.self, from: data)
 }
 
-/// Resolves either a direct score JSON path OR a short preset slug (e.g. `wipe-out`,
-/// `seven-nation-army`) via `presets/_manifest.json` and `presets/<slug>.json`.
+/// Resolves either a direct score JSON path OR a short preset slug (e.g. `carol-of-the-bells`,
+/// `silver-bells`) via `presets/_manifest.json` and `presets/<slug>.json`.
 func resolveScorePath(_ input: String) -> String {
     let fm = FileManager.default
     if fm.fileExists(atPath: input) { return input }

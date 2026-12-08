@@ -18,7 +18,7 @@ A modern Apple trackpad doesn't actually click. It's a solid sheet of glass with
 
 The catch is physics. A small piece of glass moves almost no deep bass, so trying to fake a big rock kick drum sounds thin and buzzy. Midrange notes, though, ring surprisingly loud and clear off the tabletop.
 
-That immediately pointed me toward two things that live right in that sweet spot. First, Blue Man Group-style pitched PVC pipes paired with crisp, uncluttered percussion (a quick microphone calibration sweep can even map your specific trackpad's loudest notes). Second, since it's December, bright tubular bells. *Carol of the Bells* and *Jingle Bells* are both public domain, leave natural breathing room between strikes, and are recognizable within two seconds.
+I actually tried a few rock songs first and quickly dropped them from the repo; fast rock covers just sounded thin and awkward on vibrating glass. What sounded great in that sweet spot were Blue Man Group-style pitched PVC pipes paired with crisp, uncluttered percussion (a quick microphone calibration sweep can even map your specific trackpad's loudest notes), plus bright holiday tubular bells. *Carol of the Bells*, *Jingle Bells*, and *Silver Bells* all leave natural breathing room between strikes and are recognizable within two seconds.
 
 ## Keeping the hardware safe
 

@@ -109,6 +109,6 @@ chmod +x "./${OUT_BIN}"
 
 echo "built ./${OUT_BIN} ($(lipo -archs "./${OUT_BIN}" 2>/dev/null || uname -m))"
 echo "try: ./${OUT_BIN} list"
-echo "     ./${OUT_BIN} voices"
 echo "     ./${OUT_BIN} play carol-of-the-bells --external"
-echo "     ./${OUT_BIN} demo --preview"
+echo "     ./${OUT_BIN} play jingle-bells --external"
+echo "     ./${OUT_BIN} play silver-bells --preview"

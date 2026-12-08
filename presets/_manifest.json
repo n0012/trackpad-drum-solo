@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "default_glass_profile": "default_glass_profile.json",
-  "default_demo_slug": "blue-man-glass",
+  "default_demo_slug": "carol-of-the-bells",
   "presets": [
     {
       "slug": "carol-of-the-bells",
@@ -26,48 +26,15 @@
       "description": "Crystalline zero-bend tubular bells singing the Jingle Bells chorus in the 523-1046 Hz glass sweet spot over a bouncy C-major Blue Man Group PVC funk groove."
     },
     {
-      "slug": "wipe-out",
-      "title": "Wipe Out",
-      "file": "wipe-out.json",
-      "style": "Surf-Rock Tom & Snare Solo + C-Blues PVC",
-      "bpm": 152.0,
-      "total_bars": 26,
-      "approx_duration_seconds": 44.6,
+      "slug": "silver-bells",
+      "title": "Silver Bells (Glass Chimes Waltz)",
+      "file": "silver-bells.json",
+      "style": "Holiday Glass Chimes & Warm PVC Waltz",
+      "bpm": 90.0,
+      "total_bars": 18,
+      "approx_duration_seconds": 52.7,
       "featured": true,
-      "description": "The Surfaris Wipe Out homage: iconic accented 16th-note tom/snare solo cadence with ghost taps, C-blues surf PVC riff, low-tide cooldown, and solo finale."
-    },
-    {
-      "slug": "seven-nation-army",
-      "title": "Seven Nation Army",
-      "file": "seven-nation-army.json",
-      "style": "Blue Man Group PVC Stadium Anthem",
-      "bpm": 124.0,
-      "total_bars": 24,
-      "approx_duration_seconds": 50.4,
-      "featured": true,
-      "description": "The White Stripes Seven Nation Army for pitched PVC tubes: bare E-minor stadium riff building through four-on-the-floor kick, G-to-A pre-chorus, and stadium climax."
-    },
-    {
-      "slug": "around-the-world",
-      "title": "Around the World (Glass House)",
-      "file": "around-the-world.json",
-      "style": "Daft Punk French House / PVC Funk",
-      "bpm": 123.0,
-      "total_bars": 22,
-      "approx_duration_seconds": 46.9,
-      "featured": true,
-      "description": "Direct reachy-beat-robots sequel: 123 BPM four-on-the-floor kick, choked house open hats, funky Am-C-Em-D PVC bassline, and staccato vocoder PVC hook."
-    },
-    {
-      "slug": "we-will-rock-you",
-      "title": "We Will Rock You (Glass Arena)",
-      "file": "we-will-rock-you.json",
-      "style": "Queen Arena Stomp-Clap / PVC Rock Anthem",
-      "bpm": 82.0,
-      "total_bars": 16,
-      "approx_duration_seconds": 51.8,
-      "featured": true,
-      "description": "Unmistakable 82 BPM stomp-stomp-clap arena anthem built for a wooden desk with the E4-D4-C4-B3-A3 PVC chorus hook and a Brian May-style PVC solo climax."
+      "description": "Silver Bells arranged in F major (440-1046 Hz) for Force Touch glass: crystalline zero-bend bells singing the verse and echo-answer chorus over a warm 3/4 Blue Man Group PVC waltz."
     },
     {
       "slug": "blue-man-glass",
@@ -79,28 +46,6 @@
       "approx_duration_seconds": 50.4,
       "featured": true,
       "description": "Hero 4-act trackpad showcase combining pitched cylindrical PVC-pipe hooks, linear ghost-note funk pocket, breakdown cooldown, and a sharp crash-choke finale."
-    },
-    {
-      "slug": "electro-robot-pocket",
-      "title": "Electro Robot Pocket",
-      "file": "electro-robot-pocket.json",
-      "style": "Kraftwerk / Daft Punk Electro-Percussion",
-      "bpm": 120,
-      "total_bars": 20,
-      "approx_duration_seconds": 44.0,
-      "featured": false,
-      "description": "Laser-tight 120 BPM four-on-the-floor robot pocket with 808 cowbell motifs, C-minor PVC arpeggios, and a stark circuit-drop breakdown."
-    },
-    {
-      "slug": "rudiment-showcase",
-      "title": "Rudiment Showcase",
-      "file": "rudiment-showcase.json",
-      "style": "Wipe Out / Caravan Snare & Tom Showcase",
-      "bpm": 132,
-      "total_bars": 24,
-      "approx_duration_seconds": 47.5,
-      "featured": false,
-      "description": "High-energy 132 BPM drummer's showcase featuring flams, drags, paradiddle ghost-note pocket, tom-and-PVC trade-offs, and a 32nd-note rudiment finale."
     }
   ]
 }
