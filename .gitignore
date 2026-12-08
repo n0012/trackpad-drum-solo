@@ -1,0 +1,28 @@
+# Compiled Swift binary & build artifacts
+trackpad-drum-solo
+.build/
+*.dSYM/
+
+# Calibration output (machine-specific acoustic fingerprint)
+glass_profile.json
+
+# Audio, video & render outputs
+*.wav
+*.mp4
+*.mov
+*.m4a
+*.mkv
+renders/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# macOS & editor noise
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+*~

@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "default_glass_profile": "default_glass_profile.json",
+  "default_demo_slug": "blue-man-glass",
+  "presets": [
+    {
+      "slug": "blue-man-glass",
+      "title": "Blue Man Glass",
+      "file": "blue-man-glass.json",
+      "style": "Blue Man Group PVC & Linear Funk",
+      "bpm": 124,
+      "total_bars": 24,
+      "approx_duration_seconds": 50.4,
+      "featured": true,
+      "description": "Hero 4-act trackpad showcase combining pitched cylindrical PVC-pipe hooks, linear ghost-note funk pocket, breakdown cooldown, and a sharp crash-choke finale."
+    },
+    {
+      "slug": "electro-robot-pocket",
+      "title": "Electro Robot Pocket",
+      "file": "electro-robot-pocket.json",
+      "style": "Kraftwerk / Daft Punk Electro-Percussion",
+      "bpm": 120,
+      "total_bars": 20,
+      "approx_duration_seconds": 44.0,
+      "featured": false,
+      "description": "Laser-tight 120 BPM four-on-the-floor robot pocket with 808 cowbell motifs, C-minor PVC arpeggios, and a stark circuit-drop breakdown."
+    },
+    {
+      "slug": "rudiment-showcase",
+      "title": "Rudiment Showcase",
+      "file": "rudiment-showcase.json",
+      "style": "Wipe Out / Caravan Snare & Tom Showcase",
+      "bpm": 132,
+      "total_bars": 24,
+      "approx_duration_seconds": 47.5,
+      "featured": false,
+      "description": "High-energy 132 BPM drummer's showcase featuring flams, drags, paradiddle ghost-note pocket, tom-and-PVC trade-offs, and a 32nd-note rudiment finale."
+    }
+  ]
+}
