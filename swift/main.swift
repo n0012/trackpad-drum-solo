@@ -20,6 +20,7 @@ func printUsage() {
       --preview             Speaker/headphone acoustic software twin (zero haptic motor actuation)
       --render-wav <path>   Offline 44.1 kHz 16-bit mono WAV render (zero haptic motor actuation)
       --external            Target an external Force Touch Magic Trackpad 2+
+      --slice-ms <float>    Haptic slice period in ms (4.0..40.0; default: 4 built-in, 16 external)
       --max-amp <float>     Master amplitude ceiling (default: 0.75, hard clamped <= 0.85)
       --slate <seconds>     Camera-ready countdown overlay before t=0 (e.g., --slate 5)
       --sync-clap           Crisp rimshot spike + white visual flash at t=0 for ffmpeg A/V sync
@@ -104,18 +105,29 @@ func printPresetsList() {
     print("")
 }
 
-func printRunSummary(title: String, modeLabel: String, telemetry: ThermalTelemetry, actuations: Int?, wavPath: String?) {
+func printRunSummary(
+    title: String,
+    modeLabel: String,
+    telemetry: ThermalTelemetry,
+    liveResult: LiveRunResult? = nil,
+    wavPath: String? = nil
+) {
     print("")
     print("  ──────────────────────────────────────────────────────────────")
     print("  \(title)  [\(modeLabel)]")
     if let wavPath {
         print("  wav output:     \(wavPath)  (44.1 kHz, 16-bit mono)")
     }
-    if let actuations {
+    if let live = liveResult {
         let fmt = NumberFormatter()
         fmt.numberStyle = .decimal
-        let countStr = fmt.string(from: NSNumber(value: actuations)) ?? "\(actuations)"
+        let countStr = fmt.string(from: NSNumber(value: live.actuations)) ?? "\(live.actuations)"
         print("  actuations:     \(countStr)  (speakers used: 0)")
+        print(String(
+            format: "  hid latency:    avg %.1f ms (max %.1f ms) · slice %.1f ms · actual %.1fs / score %.1fs",
+            live.avgActuateMs, live.maxActuateMs, live.effectiveSliceMs,
+            live.actualDurationSeconds, live.scoreDurationSeconds
+        ))
     }
     print(String(
         format: "  thermal 5s:     peak %.3f / cap %.2f  (ducked %d · clamped %d slices)",
@@ -132,6 +144,7 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
     var preview = false
     var renderWavPath: String? = nil
     var preferExternal = false
+    var cliSliceMs: Double? = nil
     var cliMaxAmp: Double = 0.75
     var slateSeconds: Int = 0
     var syncClap = false
@@ -151,6 +164,12 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
             renderWavPath = requireValue(flag: arg, args: options, index: &i)
         case "--external":
             preferExternal = true
+        case "--slice-ms":
+            let raw = requireValue(flag: arg, args: options, index: &i)
+            guard let val = Double(raw), val >= 4.0 && val <= 40.0 else {
+                failCLI("--slice-ms must be a number between 4.0 and 40.0 ms.", code: 64)
+            }
+            cliSliceMs = val
         case "--max-amp":
             let raw = requireValue(flag: arg, args: options, index: &i)
             guard let val = Double(raw), val > 0.0 else {
@@ -213,7 +232,6 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
                 title: score.meta.title,
                 modeLabel: "WAV RENDER · \(glassLabel)",
                 telemetry: rendered.telemetry,
-                actuations: nil,
                 wavPath: wavOut
             )
             return
@@ -233,9 +251,7 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
             printRunSummary(
                 title: score.meta.title,
                 modeLabel: "AUDIO PREVIEW · \(glassLabel)",
-                telemetry: telemetry,
-                actuations: nil,
-                wavPath: nil
+                telemetry: telemetry
             )
             return
         }
@@ -246,6 +262,7 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
             applyGlassRetune: applyGlassRetune,
             preferExternal: preferExternal,
             cliMaxAmp: cliMaxAmp,
+            cliSliceMs: cliSliceMs,
             includeVoice: includeVoice,
             slateSeconds: slateSeconds,
             syncClap: syncClap,
@@ -254,10 +271,9 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
         )
         printRunSummary(
             title: score.meta.title,
-            modeLabel: preferExternal ? "LIVE HAPTIC (EXTERNAL)" : "LIVE HAPTIC (BUILT-IN)",
+            modeLabel: result.isBuiltIn ? "LIVE HAPTIC (BUILT-IN)" : "LIVE HAPTIC (EXTERNAL)",
             telemetry: result.telemetry,
-            actuations: result.actuations,
-            wavPath: nil
+            liveResult: result
         )
     } catch {
         failCLI(error.localizedDescription)

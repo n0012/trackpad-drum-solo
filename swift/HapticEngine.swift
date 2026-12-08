@@ -49,6 +49,12 @@ final class HighResClock {
         Double(mach_absolute_time() - originTicks) / ticksPerSecond
     }
 
+    func elapsedSeconds(since startTicks: UInt64) -> Double {
+        let current = mach_absolute_time()
+        if current <= startTicks { return 0.0 }
+        return Double(current - startTicks) / ticksPerSecond
+    }
+
     func ticks(forSeconds seconds: Double) -> UInt64 {
         UInt64(max(0.0, seconds) * ticksPerSecond)
     }
@@ -265,6 +271,51 @@ final class ThermalGovernor {
         return lvl
     }
 
+    /// Advances the rolling 5.0 s thermal window across a variable-duration live slice
+    /// (quantized into equivalent 4 ms slots so the 5.0 s energy cap stays exact at 4 ms, 16 ms, or 24 ms).
+    func processSlice(requestedLevel: Double, isAccent: Bool, durationSeconds: Double) -> Double {
+        let sliceSec = ThermalGovernor.sliceMs / 1000.0
+        let slots = max(1, min(16, Int((durationSeconds / sliceSec).rounded())))
+        let safeLevel = processSlice(requestedLevel: requestedLevel, isAccent: isAccent)
+        if slots > 1 {
+            let sq = safeLevel * safeLevel
+            for _ in 1..<slots {
+                sumSq -= ring[ringIdx]
+                ring[ringIdx] = sq
+                sumSq += sq
+                ringIdx = (ringIdx + 1) % ThermalGovernor.windowSlices
+                if ringIdx == 0 {
+                    sumSq = ring.reduce(0.0, +)
+                }
+                totalSlices += 1
+                if safeLevel > 0.005 { activeSlices += 1 }
+                let updatedLoad = rollingLoad
+                if updatedLoad > peakRollingLoad { peakRollingLoad = updatedLoad }
+            }
+        }
+        return safeLevel
+    }
+
+    /// Advances the rolling 5.0 s thermal window across an idle/rest gap so breakdowns
+    /// and Bluetooth HID stalls cool down accurately in wall-clock time.
+    func advanceSilence(durationSeconds: Double) {
+        let sliceSec = ThermalGovernor.sliceMs / 1000.0
+        let slots = min(ThermalGovernor.windowSlices, Int((durationSeconds / sliceSec).rounded()))
+        guard slots > 0 else { return }
+        for _ in 0..<slots {
+            sumSq -= ring[ringIdx]
+            ring[ringIdx] = 0.0
+            ringIdx = (ringIdx + 1) % ThermalGovernor.windowSlices
+            if ringIdx == 0 {
+                sumSq = ring.reduce(0.0, +)
+            }
+            totalSlices += 1
+        }
+        if isClamped && rollingLoad < resumeThreshold {
+            isClamped = false
+        }
+    }
+
     func telemetry() -> ThermalTelemetry {
         ThermalTelemetry(
             peakRollingLoad: peakRollingLoad,
@@ -335,7 +386,15 @@ final class HapticMotor {
 
     let deviceID: UInt64
     let isBuiltIn: Bool
+    private let ticksPerMs: Double
     private(set) var actuationCount: Int = 0
+    private(set) var totalActuateMs: Double = 0.0
+    private(set) var maxActuateMs: Double = 0.0
+    private(set) var ewmaActuateMs: Double = 0.0
+
+    var avgActuateMs: Double {
+        actuationCount > 0 ? totalActuateMs / Double(actuationCount) : 0.0
+    }
 
     init(preferExternal: Bool) throws {
         guard let handle = dlopen(
@@ -396,6 +455,10 @@ final class HapticMotor {
             throw HapticMotorError.noForceTouchActuator
         }
 
+        var tb = mach_timebase_info_data_t()
+        mach_timebase_info(&tb)
+        let ticksPerMillisecond = 1e6 * Double(tb.denom) / Double(tb.numer)
+
         self.dlHandle = handle
         self.createList = createList
         self.getID = getID
@@ -410,6 +473,7 @@ final class HapticMotor {
         self.motorPtr = Unmanaged.passUnretained(opened.ref as AnyObject).toOpaque()
         self.deviceID = opened.id
         self.isBuiltIn = opened.builtIn
+        self.ticksPerMs = ticksPerMillisecond
         gActiveMotorRef = opened.ref
         gActuatorCloseFn = actuatorClose
     }
@@ -464,9 +528,19 @@ final class HapticMotor {
             "Tones": toneDicts,
         ]
 
+        let tStart = mach_absolute_time()
         guard let act = actuationCreate(shape as CFDictionary, 0) else { return }
         _ = actuationPlay(act, ptr, 0, safeLevel, 0)
         Unmanaged<AnyObject>.fromOpaque(act).release()
+        let tEnd = mach_absolute_time()
+        let callMs = tEnd > tStart ? Double(tEnd - tStart) / ticksPerMs : 0.0
         actuationCount += 1
+        totalActuateMs += callMs
+        if callMs > maxActuateMs { maxActuateMs = callMs }
+        if actuationCount == 1 {
+            ewmaActuateMs = callMs
+        } else {
+            ewmaActuateMs = 0.80 * ewmaActuateMs + 0.20 * callMs
+        }
     }
 }

@@ -355,7 +355,9 @@ func mixSlice(
     activeHits: [ScheduledHit],
     pvcHz: [Double],
     governor: ThermalGovernor,
-    rng: inout SplitMix64
+    rng: inout SplitMix64,
+    durationSeconds: Double = ThermalGovernor.sliceMs / 1000.0,
+    onsetTimes: [Double] = []
 ) -> SliceMixResult {
     var rawTones: [ToneComponent] = []
     rawTones.reserveCapacity(16)
@@ -365,14 +367,19 @@ func mixSlice(
 
     for hit in activeHits {
         if hit.isBuzzTail && throttleBuzz { continue }
-        let age = t - hit.time
+        var age = t - hit.time
         if age < 0.0 || t >= hit.endTime { continue }
+        // If HID jitter delayed arrival by up to 18 ms on a hit's very first onset tick,
+        // preserve its crisp transient click & Gaussian thump without shifting hit.endTime.
+        if !onsetTimes.isEmpty && age < 0.018 && onsetTimes.contains(hit.time) {
+            age = min(age, 0.002)
+        }
         if age < 0.008 && hit.vel >= 0.85 { isAccent = true }
         evaluateVoice(hit: hit, age: age, pvcHz: pvcHz, rng: &rng, outTones: &rawTones, outGauss: &maxGauss)
     }
 
     if rawTones.isEmpty && maxGauss <= 0.001 {
-        _ = governor.processSlice(requestedLevel: 0.0, isAccent: false)
+        _ = governor.processSlice(requestedLevel: 0.0, isAccent: false, durationSeconds: durationSeconds)
         return SliceMixResult(tones: [], baseGaussianAmp: 0.0, safeLevel: 0.0, dominantHz: 0.0, isAccent: false)
     }
 
@@ -381,7 +388,7 @@ func mixSlice(
     let rawSum = top.reduce(0.0) { $0 + $1.amp }
     let baseLevel = top.isEmpty ? min(1.0, maxGauss) : min(1.0, rawSum)
     let requested = baseLevel * governor.ampCeiling
-    let safeLevel = governor.processSlice(requestedLevel: requested, isAccent: isAccent)
+    let safeLevel = governor.processSlice(requestedLevel: requested, isAccent: isAccent, durationSeconds: durationSeconds)
 
     let normalizedTones: [ToneComponent]
     if rawSum > 1e-6 {
@@ -619,6 +626,7 @@ final class FormantVoiceSynth {
     }
 
     /// Plays the deadpan trackpad-voice cold open live on the haptic motor within safe amp & thermal limits.
+    /// Locks strictly to wall clock and adapts slice pacing for external Bluetooth/USB HID trackpads.
     static func playLive(
         frames: [FormantFrame],
         text: String,
@@ -626,7 +634,8 @@ final class FormantVoiceSynth {
         motor: HapticMotor,
         governor: ThermalGovernor,
         clock: HighResClock,
-        store: LiveStateStore?
+        store: LiveStateStore?,
+        baseSliceMs: Double
     ) {
         guard !frames.isEmpty else { return }
         let total = Double(frames.count) * hopSec
@@ -637,18 +646,37 @@ final class FormantVoiceSynth {
             $0.sectionType = "intro"
         }
         let startTicks = mach_absolute_time()
-        var t = 0.0
+        var lastThermalTime = 0.0
         var rng = SplitMix64(seed: 0xC01D_09E4)
         let cap = min(0.70, min(safeAmpCap, governor.ampCeiling))
+        let baseStepSec = max(0.004, baseSliceMs / 1000.0)
 
-        while t < total && !gStopRequested {
+        while !gStopRequested {
+            let t = clock.elapsedSeconds(since: startTicks)
+            if t >= total { break }
+
+            let idleGap = t - lastThermalTime
+            if idleGap >= 0.004 {
+                governor.advanceSilence(durationSeconds: idleGap)
+                lastThermalTime = t
+            }
+
+            let adaptiveFloorSec = max(baseStepSec, min(0.032, (motor.ewmaActuateMs * 1.20) / 1000.0))
             let f = frames[min(frames.count - 1, Int(t / hopSec))]
-            var step = 0.005
+            var step = max(0.005, adaptiveFloorSec)
+
             if f.level > 0 {
                 let req = Double(f.level) * cap
-                let safe = governor.processSlice(requestedLevel: req, isAccent: false)
                 if f.voiced {
-                    step = 1.0 / max(70.0, min(250.0, f.f0))
+                    let pitchPeriod = 1.0 / max(70.0, min(250.0, f.f0))
+                    if motor.isBuiltIn && adaptiveFloorSec <= pitchPeriod {
+                        step = pitchPeriod
+                    } else {
+                        let cycles = max(1.0, ceil(adaptiveFloorSec / pitchPeriod))
+                        step = min(0.030, max(adaptiveFloorSec, cycles * pitchPeriod))
+                    }
+                    let safe = governor.processSlice(requestedLevel: req, isAccent: false, durationSeconds: step)
+                    lastThermalTime = t + step
                     let tones = twoFormantTones(f)
                     motor.actuate(tones: tones, baseGaussianAmp: 0.0, ms: step * 1000.0, level: safe)
                     let nowSec = clock.nowSeconds()
@@ -661,20 +689,21 @@ final class FormantVoiceSynth {
                         $0.thermalStatus = governor.status
                     }
                 } else {
-                    step = 0.004
+                    step = max(0.004, adaptiveFloorSec)
+                    let safe = governor.processSlice(requestedLevel: req * 0.70, isAccent: false, durationSeconds: step)
+                    lastThermalTime = t + step
                     let hiss = (0..<3).map { _ in ToneComponent(hz: 2700.0 + 1500.0 * rng.nextUnit(), amp: 1.0) }
-                    motor.actuate(tones: hiss, baseGaussianAmp: 0.0, ms: step * 1000.0, level: safe * 0.70)
+                    motor.actuate(tones: hiss, baseGaussianAmp: 0.0, ms: step * 1000.0, level: safe)
                 }
             } else {
-                _ = governor.processSlice(requestedLevel: 0.0, isAccent: false)
+                governor.advanceSilence(durationSeconds: step)
+                lastThermalTime = t + step
             }
-            t += step
-            clock.waitUntil(startTicks + clock.ticks(forSeconds: t))
+            clock.waitUntil(startTicks + clock.ticks(forSeconds: min(total, t + step)))
         }
 
         // Brief 250 ms breath before count-in / Bar 1
-        let pauseSlices = Int(0.250 / (ThermalGovernor.sliceMs / 1000.0))
-        for _ in 0..<pauseSlices { _ = governor.processSlice(requestedLevel: 0.0, isAccent: false) }
+        governor.advanceSilence(durationSeconds: 0.25)
         clock.sleepInterruptible(0.25)
         store?.update { $0.voiceActive = false }
     }
@@ -1131,18 +1160,30 @@ func updatePerformanceUI(
     }
 }
 
+struct LiveRunResult {
+    let telemetry: ThermalTelemetry
+    let actuations: Int
+    let isBuiltIn: Bool
+    let avgActuateMs: Double
+    let maxActuateMs: Double
+    let effectiveSliceMs: Double
+    let actualDurationSeconds: Double
+    let scoreDurationSeconds: Double
+}
+
 func runLiveHapticSolo(
     score: Score,
     glassProfile: GlassProfile,
     applyGlassRetune: Bool,
     preferExternal: Bool,
     cliMaxAmp: Double,
+    cliSliceMs: Double?,
     includeVoice: Bool,
     slateSeconds: Int,
     syncClap: Bool,
     requireMuted: Bool,
     useTui: Bool
-) throws -> (telemetry: ThermalTelemetry, actuations: Int) {
+) throws -> LiveRunResult {
     if requireMuted {
         if speakersMuted() != true {
             throw ScoreLoadError.invalid(
@@ -1162,6 +1203,10 @@ func runLiveHapticSolo(
 
     let motor = try HapticMotor(preferExternal: preferExternal)
     defer { motor.close() }
+
+    // Default pacing: 4 ms for built-in SPI Force Touch trackpad, 16 ms for external Bluetooth/USB Magic Trackpad.
+    let baseSliceMs: Double = cliSliceMs ?? (motor.isBuiltIn ? 4.0 : 16.0)
+    let baseSliceSec = baseSliceMs / 1000.0
 
     let clock = HighResClock()
     let store = LiveStateStore()
@@ -1184,9 +1229,22 @@ func runLiveHapticSolo(
 
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0)
 
+    func makeResult(actualDuration: Double, sliceMs: Double) -> LiveRunResult {
+        LiveRunResult(
+            telemetry: governor.telemetry(),
+            actuations: motor.actuationCount,
+            isBuiltIn: motor.isBuiltIn,
+            avgActuateMs: motor.avgActuateMs,
+            maxActuateMs: motor.maxActuateMs,
+            effectiveSliceMs: sliceMs,
+            actualDurationSeconds: actualDuration,
+            scoreDurationSeconds: schedule.totalDuration
+        )
+    }
+
     // 1. Optional camera slate countdown
     runSlateCountdown(seconds: slateSeconds, clock: clock, store: store, plain: tui == nil)
-    if gStopRequested { return (governor.telemetry(), motor.actuationCount) }
+    if gStopRequested { return makeResult(actualDuration: 0.0, sliceMs: baseSliceMs) }
 
     // 2. Optional sync clap (single crisp rimshot spike + white TUI flash at t=0)
     if syncClap {
@@ -1201,7 +1259,7 @@ func runLiveHapticSolo(
         motor.actuate(tones: clapTones, baseGaussianAmp: 0.50, ms: 24.0, level: clapLevel)
         clock.sleepInterruptible(0.45)
     }
-    if gStopRequested { return (governor.telemetry(), motor.actuationCount) }
+    if gStopRequested { return makeResult(actualDuration: 0.0, sliceMs: baseSliceMs) }
 
     // 3. Optional 2-second deadpan trackpad voice cold open
     if !voiceFrames.isEmpty {
@@ -1213,27 +1271,40 @@ func runLiveHapticSolo(
             motor: motor,
             governor: governor,
             clock: clock,
-            store: store
+            store: store,
+            baseSliceMs: baseSliceMs
         )
     }
-    if gStopRequested { return (governor.telemetry(), motor.actuationCount) }
+    if gStopRequested { return makeResult(actualDuration: 0.0, sliceMs: baseSliceMs) }
 
-    // 4. Main 4 ms haptic drum & PVC-pipe solo loop
-    let sliceSec = ThermalGovernor.sliceMs / 1000.0
-    let totalSlices = Int(ceil(schedule.totalDuration / sliceSec))
+    // 4. Main wall-clock-locked adaptive haptic drum & PVC-pipe solo loop
     var rng = SplitMix64(seed: 0x5EED_B10E_D204_1234)
     var nextHitIdx = 0
     var activeHits: [ScheduledHit] = []
     var lastPrintedSection = ""
     let startTicks = mach_absolute_time()
+    var lastThermalTime = 0.0
+    var lastEffectiveSliceMs = baseSliceMs
 
-    for sliceIdx in 0..<totalSlices {
-        if gStopRequested { break }
-        let t = Double(sliceIdx) * sliceSec
+    while !gStopRequested {
+        let t = clock.elapsedSeconds(since: startTicks)
+        if t >= schedule.totalDuration { break }
         let nowWall = clock.nowSeconds()
 
+        // Keep 5.0 s thermal window synchronized across any rest gap or Bluetooth HID stall
+        let idleGap = t - lastThermalTime
+        if idleGap >= 0.004 {
+            governor.advanceSilence(durationSeconds: idleGap)
+            lastThermalTime = t
+        }
+
+        // Adapt slice period dynamically to measured synchronous HID actuation latency
+        let adaptiveSliceSec = max(baseSliceSec, min(0.032, (motor.ewmaActuateMs * 1.20) / 1000.0))
+        let effectiveSliceMs = adaptiveSliceSec * 1000.0
+        lastEffectiveSliceMs = effectiveSliceMs
+
         var triggered: [ScheduledHit] = []
-        while nextHitIdx < schedule.hits.count && schedule.hits[nextHitIdx].time <= t + 0.0002 {
+        while nextHitIdx < schedule.hits.count && schedule.hits[nextHitIdx].time <= t + 0.0005 {
             let hit = schedule.hits[nextHitIdx]
             activeHits.append(hit)
             triggered.append(hit)
@@ -1241,12 +1312,60 @@ func runLiveHapticSolo(
         }
         activeHits.removeAll { t >= $0.endTime }
 
-        let mix = mixSlice(at: t, activeHits: activeHits, pvcHz: schedule.pvcHz, governor: governor, rng: &rng)
+        let nextHitTime = nextHitIdx < schedule.hits.count ? schedule.hits[nextHitIdx].time : schedule.totalDuration
+
+        // Smooth sustained PVC/cymbal phrasing at wider external HID slices while keeping sharp transients crisp
+        let hasFreshTransient = activeHits.contains { hit in
+            let age = t - hit.time
+            if age < 0.024 {
+                switch hit.voice {
+                case .kick, .subKick, .snare, .rimshot, .tomHigh, .tomMid, .tomFloor, .clap:
+                    return true
+                default:
+                    return false
+                }
+            }
+            return false
+        }
+        let rawHwMs: Double
+        if !hasFreshTransient && nextHitTime > t + adaptiveSliceSec {
+            let spanToNextMs = (nextHitTime - t) * 1000.0
+            rawHwMs = min(26.0, min(effectiveSliceMs * 1.15, max(effectiveSliceMs, spanToNextMs)))
+        } else {
+            rawHwMs = effectiveSliceMs
+        }
+        let hwDurationMs = max(4.0, min(26.0, rawHwMs))
+        let minGapSec = max(0.0035, min(adaptiveSliceSec * 0.75, (motor.ewmaActuateMs * 1.05) / 1000.0))
+        let targetTime: Double
+        if activeHits.isEmpty {
+            targetTime = min(schedule.totalDuration, min(nextHitTime, t + 0.030))
+        } else {
+            let stepTarget = t + adaptiveSliceSec
+            if nextHitTime > t + minGapSec && nextHitTime < stepTarget {
+                targetTime = nextHitTime
+            } else {
+                targetTime = min(schedule.totalDuration, stepTarget)
+            }
+        }
+        let sliceThermalSec = max(0.004, targetTime - t)
+        let onsetTimes = triggered.map(\.time)
+
+        let mix = mixSlice(
+            at: t,
+            activeHits: activeHits,
+            pvcHz: schedule.pvcHz,
+            governor: governor,
+            rng: &rng,
+            durationSeconds: sliceThermalSec,
+            onsetTimes: onsetTimes
+        )
+        lastThermalTime = t + sliceThermalSec
+
         if mix.safeLevel > 0.002 {
             motor.actuate(
                 tones: mix.tones,
                 baseGaussianAmp: mix.baseGaussianAmp,
-                ms: ThermalGovernor.sliceMs,
+                ms: hwDurationMs,
                 level: mix.safeLevel
             )
         }
@@ -1265,8 +1384,9 @@ func runLiveHapticSolo(
             lastPrintedSection: &lastPrintedSection
         )
 
-        clock.waitUntil(startTicks + clock.ticks(forSeconds: t + sliceSec))
+        clock.waitUntil(startTicks + clock.ticks(forSeconds: targetTime))
     }
 
-    return (governor.telemetry(), motor.actuationCount)
+    let actualDuration = clock.elapsedSeconds(since: startTicks)
+    return makeResult(actualDuration: actualDuration, sliceMs: lastEffectiveSliceMs)
 }
