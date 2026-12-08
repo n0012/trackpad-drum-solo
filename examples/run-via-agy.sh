@@ -25,7 +25,8 @@
 #   ./examples/run-via-agy.sh                                  # default Blue Man PVC + funk brief
 #   ./examples/run-via-agy.sh "45s Daft Punk meets PVC pipes"  # custom vibe prompt
 #   ./examples/run-via-agy.sh --dry-run                        # test full pipeline, zero API calls
-#   ./examples/run-via-agy.sh --calibrate "funky 128 BPM solo" # calibrate glass first (macOS)
+#   ./examples/run-via-agy.sh --calibrate "funky 128 BPM solo" # calibrate built-in glass first (macOS)
+#   ./examples/run-via-agy.sh --calibrate --external "..."     # calibrate external Magic Trackpad first
 #
 # Optional env:
 #   AG_BIN=/path/to/agy                    # override agy binary lookup
@@ -37,6 +38,7 @@
 #   COMPOSER_MODEL=gemini-3.1-pro-high     # named agy model ID (effort baked in)
 #   CRITIC_MODEL=gemini-3.7-flash-high     # named agy model ID for WAV critique
 #   CALIBRATE=1                            # run 10s gentle calibration if glass profile missing
+#   EXTERNAL=1                             # pass --external to calibrate & live play suggestions
 #   DRY_RUN=1                              # run locally without live agy calls
 
 set -uo pipefail
@@ -53,6 +55,7 @@ COMPOSER_MODEL="${COMPOSER_MODEL:-gemini-3.1-pro-high}"
 CRITIC_MODEL="${CRITIC_MODEL:-gemini-3.7-flash-high}"
 GLASS_PROFILE="${GLASS_PROFILE:-$REPO_ROOT/glass_profile.json}"
 CALIBRATE="${CALIBRATE:-0}"
+EXTERNAL="${EXTERNAL:-0}"
 DRY_RUN="${DRY_RUN:-0}"
 USER_PROMPT=""
 
@@ -63,6 +66,7 @@ Usage: ./examples/run-via-agy.sh [OPTIONS] [PROMPT]
 Options:
   --dry-run             Exercise the entire pipeline without calling live `agy`
   --calibrate           Run `./trackpad-drum-solo calibrate` first (macOS only)
+  --external            Target external Magic Trackpad 2+ during calibration & next steps
   --glass <path>        Path to calibrated glass_profile.json
   --rounds <N>          Max compose -> verify -> render -> critique rounds (default: 2)
   --max-amp <float>     Master amplitude cap <= 0.85 (default: 0.75)
@@ -79,6 +83,10 @@ while [ $# -gt 0 ]; do
       ;;
     --calibrate)
       CALIBRATE=1
+      shift
+      ;;
+    --external)
+      EXTERNAL=1
       shift
       ;;
     --glass)
@@ -153,7 +161,7 @@ if [ "$DRY_RUN" != "1" ]; then
   fi
 fi
 
-# Optional MacBook Pro trackpad glass calibration check
+# Optional Force Touch glass calibration check (built-in or --external Magic Trackpad)
 SWIFT_BIN="$REPO_ROOT/trackpad-drum-solo"
 if [ "$CALIBRATE" = "1" ]; then
   if [ "$(uname -s)" != "Darwin" ]; then
@@ -162,8 +170,10 @@ if [ "$CALIBRATE" = "1" ]; then
     echo "✗ ./trackpad-drum-solo not built yet. Run ./build.sh first, then re-run --calibrate." >&2
     exit 1
   else
+    CAL_ARGS=(calibrate --out "$GLASS_PROFILE" --amp 0.35)
+    [ "$EXTERNAL" = "1" ] && CAL_ARGS+=(--external)
     echo "▶ Calibrating Force Touch glass (10s gentle 0.35 amp sweep — hands off trackpad)..."
-    "$SWIFT_BIN" calibrate --out "$GLASS_PROFILE" --amp 0.35 || {
+    "$SWIFT_BIN" "${CAL_ARGS[@]}" || {
       echo "✗ Calibration failed." >&2
       exit 1
     }
@@ -176,7 +186,7 @@ if [ ! -f "$GLASS_PROFILE" ]; then
   if [ -f "$DEFAULT_GLASS" ]; then
     echo "ℹ No calibrated glass_profile.json found at $GLASS_PROFILE"
     echo "  Using reference profile: $DEFAULT_GLASS"
-    echo "  (On a MacBook Pro, run: ./trackpad-drum-solo calibrate --out glass_profile.json)"
+    echo "  (On macOS, run: ./trackpad-drum-solo calibrate --out glass_profile.json [--external])"
     echo
     GLASS_PROFILE="$DEFAULT_GLASS"
   fi
@@ -245,7 +255,9 @@ if [ -f "$OUT_WAV" ]; then
 fi
 echo "  # Live speaker/headphone preview through the Swift engine"
 echo "  ./trackpad-drum-solo play \"$OUT_SCORE\" --preview --glass \"$GLASS_PROFILE\""
-echo "  # Single-take live Force Touch performance (mute speakers first!)"
+echo "  # Live performance on an external Magic Trackpad 2+ (mute speakers first!)"
+echo "  ./trackpad-drum-solo play \"$OUT_SCORE\" --external --glass \"$GLASS_PROFILE\" --max-amp $MAX_AMP --slate 5 --sync-clap --require-muted"
+echo "  # Or live performance on a MacBook's built-in Force Touch trackpad"
 echo "  ./trackpad-drum-solo play \"$OUT_SCORE\" --glass \"$GLASS_PROFILE\" --max-amp $MAX_AMP --slate 5 --sync-clap --require-muted"
 echo "  # Post-produce your camera + close-mic recording"
 echo "  ./scripts/mux_recording.sh --video take1.mov --audio mic.wav --detect-clap --out-dir \"$WORKDIR\""

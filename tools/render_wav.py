@@ -270,7 +270,7 @@ class ExpandedEvent:
 
 
 def expand_score_events(
-    score: dict[str, Any], pvc_tubes: list[float]
+    score: dict[str, Any],
 ) -> tuple[list[ExpandedEvent], float, int]:
     """Expand score arrangement + patterns + count-in into time-ordered hit events.
 
@@ -386,7 +386,7 @@ def expand_score_events(
 
 
 # ---------------------------------------------------------------------------
-# 18-Voice Synthesis Partial Generator (Matches Swift 1-to-1)
+# 19-Voice Synthesis Partial Generator (Matches Swift 1-to-1)
 # ---------------------------------------------------------------------------
 
 
@@ -557,7 +557,7 @@ def simulate_score(
     release_threshold = min(cap * 0.92, max(THERMAL_WARN_THRESHOLD + 0.03, cap - 0.05))
 
     pvc_tubes = resolve_pvc_tubes(score, glass_profile)
-    events, musical_duration, chokes_applied = expand_score_events(score, pvc_tubes)
+    events, musical_duration, chokes_applied = expand_score_events(score)
 
     last_end = max((ev.end_t for ev in events), default=musical_duration)
     render_duration = max(musical_duration, last_end + 0.06)
@@ -619,7 +619,6 @@ def simulate_score(
     active: list[ExpandedEvent] = []
     ev_cursor = 0
     n_events = len(events)
-    throttled_ids: set[int] = set()
 
     for s_idx in range(num_slices):
         t = s_idx * SLICE_SEC
@@ -633,7 +632,6 @@ def simulate_score(
             ev_cursor += 1
             if ev.is_buzz_tail and cur_gov_thermal > BUZZ_THROTTLE_THERMAL:
                 buzz_throttled_taps += 1
-                throttled_ids.add(ev.event_idx)
                 continue
             active.append(ev)
 

@@ -118,7 +118,7 @@ final class GlassCalibrator {
 
         if floorSamples.isEmpty || floorRMS < 1e-8 {
             FileHandle.standardError.write(
-                "  warning: microphone returned silence — check System Settings > Privacy & Security > Microphone for your terminal app.\n".data(using: .utf8)!
+                Data("  warning: microphone returned silence — check System Settings > Privacy & Security > Microphone for your terminal app.\n".utf8)
             )
         }
 
@@ -262,9 +262,9 @@ final class GlassCalibrator {
         ]
 
         func interpDb(_ hz: Double) -> Double {
-            guard !responses.isEmpty else { return 20.0 }
-            if hz <= responses.first!.hz { return responses.first!.db }
-            if hz >= responses.last!.hz { return responses.last!.db }
+            guard let first = responses.first, let last = responses.last else { return 20.0 }
+            if hz <= first.hz { return first.db }
+            if hz >= last.hz { return last.db }
             for i in 0..<(responses.count - 1) {
                 let a = responses[i], b = responses[i + 1]
                 if hz >= a.hz && hz <= b.hz {
@@ -272,7 +272,7 @@ final class GlassCalibrator {
                     return a.db + (b.db - a.db) * u
                 }
             }
-            return responses.last!.db
+            return last.db
         }
 
         var bestScale = PvcTuningConfig.defaultTubesHz
@@ -282,7 +282,8 @@ final class GlassCalibrator {
             let notes = pentatonicSemis.map { semi in
                 root * pow(2.0, semi / 12.0)
             }
-            guard notes.first! >= 260.0 && notes.last! <= 1450.0 else { continue }
+            guard let lowNote = notes.first, let highNote = notes.last,
+                  lowNote >= 260.0 && highNote <= 1450.0 else { continue }
 
             var score = 0.0
             for f in notes {

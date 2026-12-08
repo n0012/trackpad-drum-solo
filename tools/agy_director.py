@@ -74,6 +74,7 @@ VALID_VOICES = frozenset(
         "pvc_4",
         "pvc_5",
         "pvc_6",
+        "bell",
     }
 )
 VALID_RUDIMENTS = frozenset({"single", "flam", "drag", "buzz", "double"})
@@ -1329,7 +1330,7 @@ def normalize_critique(
 def render_audit_markdown(report: dict[str, Any]) -> str:
     """Render a crisp human-readable Markdown audit report."""
     lines = [
-        f"# Trackpad Drum Solo — Director Audit Report",
+        "# Trackpad Drum Solo — Director Audit Report",
         "",
         f"- **Run UTC**: `{report['started_at']}` → `{report['finished_at']}` ({report['elapsed_seconds']}s)",
         f"- **Mode**: `{'DRY RUN (no live API calls)' if report['dry_run'] else 'LIVE AGY'}`",
@@ -1388,8 +1389,12 @@ def render_audit_markdown(report: dict[str, Any]) -> str:
             "",
             "## Next Steps",
             "```bash",
-            f"./trackpad-drum-solo play {report['final_score_path']} --preview --glass {report['glass_profile']['path']}",
-            f"./trackpad-drum-solo play {report['final_score_path']} --glass {report['glass_profile']['path']} --slate 5 --sync-clap --require-muted",
+            "# Audition over speakers/headphones (zero motor wear)",
+            f"./trackpad-drum-solo play \"{report['final_score_path']}\" --preview --glass \"{report['glass_profile']['path']}\"",
+            "# Perform live on an external Magic Trackpad 2+ (USB-C / Bluetooth)",
+            f"./trackpad-drum-solo play \"{report['final_score_path']}\" --external --glass \"{report['glass_profile']['path']}\" --slate 5 --sync-clap --require-muted",
+            "# Or on a MacBook's built-in Force Touch trackpad",
+            f"./trackpad-drum-solo play \"{report['final_score_path']}\" --glass \"{report['glass_profile']['path']}\" --slate 5 --sync-clap --require-muted",
             "```",
             "",
         ]
@@ -1856,9 +1861,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  audit : {audit_md_path}")
     print()
     print("Next steps:")
-    print(f"  # 1. Audition over speakers/headphones (zero motor wear)")
+    print("  # 1. Audition over speakers/headphones (zero motor wear)")
     print(f"  ./trackpad-drum-solo play \"{final_score_path}\" --preview --glass \"{glass_path}\"")
-    print(f"  # 2. Perform live on muted MacBook Pro trackpad (5s slate + sync clap)")
+    print("  # 2. Perform live on a muted external Magic Trackpad 2+ (5s slate + sync clap)")
+    print(
+        f"  ./trackpad-drum-solo play \"{final_score_path}\" --external "
+        f"--glass \"{glass_path}\" --max-amp {max_amp:.2f} --slate 5 --sync-clap --require-muted"
+    )
+    print("  # 3. Or perform live on a MacBook's built-in Force Touch trackpad")
     print(
         f"  ./trackpad-drum-solo play \"{final_score_path}\" "
         f"--glass \"{glass_path}\" --max-amp {max_amp:.2f} --slate 5 --sync-clap --require-muted"

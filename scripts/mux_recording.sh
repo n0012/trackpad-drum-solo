@@ -190,7 +190,7 @@ detect_sync_clap_offset() {
     -af "highpass=f=600,lowpass=f=2200" -f s16le "$a_pcm"
 
   python3 - "$v_pcm" "$a_pcm" <<'PY'
-import math, struct, sys
+import struct, sys
 
 def find_clap_sec(path: str, sr: int = 16000) -> float:
     raw = open(path, "rb").read()

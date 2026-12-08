@@ -168,19 +168,20 @@ struct ThermalTelemetry {
 }
 
 /// Enforces the locked safety contract to prevent Force Touch coil/driver faults (Issue #15):
-/// - 4 ms control slices, max 6 simultaneous tones, normalized tone weights sum <= 1.0
+/// - Base 4 ms slots (quantizing 4 ms built-in SPI and 16 ms+ external USB-C / Bluetooth HID
+///   adaptive slices into exact 4 ms equivalents via `--slice-ms` 4.0..40.0)
+/// - Max 6 simultaneous tones, normalized tone weights + Gaussian base <= 1.0
 /// - Master amp hard-clamped <= min(safety.max_amp, cli_max_amp, 0.85)
-/// - Rolling 5.0 s thermal load = mean(slice_level^2) over trailing 1,250 slices
+/// - Rolling 5.0 s thermal load = mean(slice_level^2) over trailing 1,250 4 ms slots
 ///   - Yellow warn >= 0.35
-///   - Linear soft gain ducking from 0.45 to hardCap (default 0.55)
-///   - Hard cool-gap clamp above hardCap: zeroes non-accent slices until load < 0.50
+///   - Linear soft gain ducking from softStartThreshold (0.45 at default cap 0.55) to hardCap
+///   - Hard cool-gap clamp above hardCap: zeroes non-accent slices until load < resumeThreshold (0.50)
 final class ThermalGovernor {
     static let sliceMs: Double = 4.0
     static let maxTonesPerSlice: Int = 6
     static let windowSlices: Int = 1250 // 5.0 s / 0.004 s
     static let absoluteAmpCeiling: Double = 0.85
     static let warnThreshold: Double = 0.35
-    static let duckStartThreshold: Double = 0.45
 
     let ampCeiling: Double
     let hardCap: Double
@@ -369,13 +370,11 @@ enum HapticMotorError: LocalizedError {
     }
 }
 
+/// Runtime `dlopen`/`dlsym` wrapper around `MultitouchSupport.framework` that measures
+/// per-packet synchronous HID blocking latency (`avgActuateMs`, `maxActuateMs`, `ewmaActuateMs`)
+/// so live playback adapts cleanly across built-in SPI (4 ms) and external USB-C / Bluetooth HID (16 ms+).
 final class HapticMotor {
     private let dlHandle: UnsafeMutableRawPointer
-    private let createList: MTCreateListFn
-    private let getID: MTGetIDFn
-    private let isBuiltInFn: MTIsBuiltInFn?
-    private let actuatorCreate: MTActuatorCreateFn
-    private let actuatorOpen: MTActuatorOpenFn
     private let actuatorClose: MTActuatorCloseFn
     private let actuationCreate: MTActuationCreateFn
     private let actuationPlay: MTActuationPlayFn
@@ -460,11 +459,6 @@ final class HapticMotor {
         let ticksPerMillisecond = 1e6 * Double(tb.denom) / Double(tb.numer)
 
         self.dlHandle = handle
-        self.createList = createList
-        self.getID = getID
-        self.isBuiltInFn = isBuiltInFn
-        self.actuatorCreate = actuatorCreate
-        self.actuatorOpen = actuatorOpen
         self.actuatorClose = actuatorClose
         self.actuationCreate = actuationCreate
         self.actuationPlay = actuationPlay

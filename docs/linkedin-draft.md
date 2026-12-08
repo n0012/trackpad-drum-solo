@@ -4,48 +4,48 @@ Closes the loop on the Dec 7 post:
 > *"creative hack of the day! trackpad drum solo up next on my mbp!"*
 > (reposting Sanyam Verma's video of Cody Collier's `os6/nospeaker`)
 
-Attach the **9:16 vertical** or **16:9 single-take video** (system volume muted on screen, terminal showing `SPEAKERS MUTED`, hands off the laptop, desk audio live). Replace `[LINK: ...]` placeholders before posting. No hashtag walls.
+Attach the **9:16 vertical** or **16:9 single-take video** (macOS volume muted on screen, terminal showing the green `SPEAKERS MUTED` badge, USB-C Magic Trackpad bare on a wooden desk, hands visibly off the glass). Replace `[LINK: ...]` placeholders before posting. No hashtag walls.
 
 ---
 
-## Option A — Short & Punchy (Best with Auto-Play Video)
+## Option A — Holiday Glass Bells × Blue Man Group (Punchy, Best with Auto-Play Video)
 
-Yesterday I saw Cody Collier's `nospeaker` turn a MacBook trackpad into a speaker and promised a trackpad drum solo. Here it is — speakers muted, hands off the laptop, all sound coming off the Force Touch glass.
+Yesterday I saw Cody Collier's `nospeaker` turn an Apple trackpad into a speaker and promised a trackpad drum solo. Here it is — speakers muted, hands off the glass, running live on a USB-C Magic Trackpad sitting bare on a wooden desk.
 
-Turns out a MacBook's Taptic Engine is a terrible subwoofer. Below 150 Hz it barely whispers; between 200 Hz and 2 kHz it sings, with sharp resonant peaks unique to every pane of glass. As a drummer who plays a MIDI-modded Roland TD-17 at home, fighting the physics to fake a stadium kick felt backwards. Lean into the mid-range resonances instead, and what do you get?
+Turns out Force Touch glass is a terrible subwoofer (barely whispers below 150 Hz) and a shockingly bright resonator between 440 Hz and 2 kHz. As a drummer who plays a MIDI-modded Roland TD-17 at home, fighting the physics to fake a stadium kick felt backwards. Lean into the glass's loudest band instead, and you get two things that pop immediately:
 
-A Blue Man Group PVC-pipe percussion kit.
+1. **Blue Man Group PVC pipes** (hollow `3×` odd-harmonic tubes + linear funk drums)
+2. **December holiday glass bells** — a zero-pitch-bend crystalline tubular `bell` voice (`1× / 2× / 2.756× / 4×` chime harmonics) playing public-domain *Carol of the Bells* (155 bell hits over descending PVC bass + tom rock build) and *Jingle Bells* (sleigh bells + Blue Man PVC funk)
 
-So I built `trackpad-drum-solo` on top of `nospeaker`'s `MultitouchSupport` bindings:
-- A 10-second mic sweep (`calibrate`) that maps my glass's resonant peaks and tunes 6 pitched PVC tubes to hit them
-- A 12-voice percussion + 6-pipe Swift synth with flams, drags, buzz rolls, hi-hat chokes, and a 5-second rolling thermal governor (because `nospeaker` Issue #15 proved you can cook an actuator if you drive it at 1.0 continuously)
-- A closed-loop Antigravity (`agy`) + Gemini composer that writes the solo, renders a `--render-wav` acoustic twin, listens to its own render, and revises the groove before the motor ever fires
+Two real engineering surprises along the way:
+- **The 125 Hz USB-C bug:** Driving 4 ms (250 Hz) packets blindly saturated the USB-C Magic Trackpad's 125 Hz HID pipe by 2× and turned 152 BPM *Wipe Out* into slow motion. Switching to wall-clock-locked playback with adaptive EWMA HID pacing (`16 ms` default on `--external`, smooth sustained bursts up to `26 ms`) snapped it dead on tempo.
+- **Closed-loop AI direction:** Using Antigravity (`agy`), `gemini-3.1-pro-high` composed a 48.4s original solo in 112s, passed a 5-second rolling thermal safety check (`0.1315 / 0.55`, inspired by `nospeaker` Issue #15), rendered a `--render-wav` acoustic twin, and `gemini-3.7-flash-high` listened to the WAV and graded its own groove `8.8/10` in 35.9s — zero trackpad wear while iterating.
 
-Watch with sound up — and yes, the speakers really are off.
+Watch with sound up — and yes, the speakers really are muted.
 
-Code: [LINK: https://github.com/n0012/trackpad-drum-solo]
-Full write-up (the physics, the thermal cap, and what didn't work): [LINK: https://nicklosier.com/trackpad-drum-solo]
+Code (9 presets, 19 voices, zero-dep Swift + Python twin + AGY loop): [LINK: https://github.com/n0012/trackpad-drum-solo]
+Full write-up: [LINK: https://nicklosier.com/trackpad-drum-solo]
 YouTube: [LINK: https://youtube.com/shorts/...]
 
-Huge credit to Cody Collier (`os6/nospeaker`) for cracking the private haptic API wide open, and Sanyam Verma for putting it in my feed.
+Huge credit to Cody Collier (`os6/nospeaker`) for cracking `MultitouchSupport` wide open and Sanyam Verma for putting it in my feed.
 
 *Views are my own and do not represent any employer.*
 
 ---
 
-## Option B — The "Three Constraints" Engineering Cut
+## Option B — The "Three Real Hardware Lessons" Engineering Cut
 
-Promise kept: a MacBook Pro playing a 50-second Blue Man Group-inspired drum solo with the speakers muted — straight off the Force Touch trackpad.
+Promise kept: a muted USB-C Magic Trackpad playing *Carol of the Bells* (Blue Man Group × TSO style) and *Jingle Bells* on a bare wooden desk — speakers off, hands off the glass, all sound straight off the Force Touch actuator.
 
-Three real constraints shaped the entire build, and none of them were what I expected going in:
+Three real constraints shaped the build, and every one of them showed up on actual hardware:
 
-1. **The glass picks the instrument.** Force Touch actuators peak between 500 Hz and 2 kHz and have model-specific dead spots. Faking a 50 Hz kick drum on glass sounds like a mosquito. Leaning into hollow cylindrical overtones (pvc_1 through pvc_6) tuned to my own trackpad's measured resonance peaks turned a hardware limitation into the whole sound.
-2. **Physical hardware needs guardrails before the first note.** When I built `reachy-beat-robots` earlier this year, an over-aggressive outro literally walked my Reachy Mini off the table. On a MacBook, `nospeaker` Issue #15 showed sustained `level=1.0` sweeps can permanently latch an actuator fault. So the engine enforces a hard 0.75 default amp ceiling, `sum(weights) <= 1.0`, mandatory breakdown cooldowns, and a 5-second rolling thermal governor that ducks gain before the coil heats up.
-3. **DSP measures, Gemini interprets.** Same rule as Reachy: deterministic math handles timing, glass calibration, and thermal budgets; Antigravity (`agy`) + Gemini composes the 4-act groove, listens to an offline `--render-wav` acoustic twin, and critiques its own pocket before anything touches real hardware.
+1. **The glass picks the instrument.** Force Touch peaks between 440 Hz and 2 kHz. Fighting it for 50 Hz sub-bass fails; leaning in gave us 6 Blue Man Group PVC pipes + a 19th crystalline tubular `bell` voice that makes public-domain *Carol of the Bells* (155 bell hits) and *Jingle Bells* (58 bell hits) instantly recognizable in two seconds.
+2. **USB-C HID is not SPI.** Built-in MacBook trackpads handle 250 Hz (4 ms) packets easily, but a USB-C Magic Trackpad polls HID at 125 Hz (8 ms). Our first live test of 152 BPM *Wipe Out* ran in slow motion until we locked the loop to `mach_absolute_time()` wall clock with adaptive `1.20×` EWMA slice pacing (`--slice-ms`).
+3. **Thermal guardrails + an acoustic twin before the motor fires.** `nospeaker` Issue #15 proved sustained `level=1.0` runs can permanently latch an actuator fault (same physical-AI lesson as my Reachy Mini walking off a desk on an early outro). So we built a 5-second rolling thermal governor + an offline `--render-wav` twin. In a live Antigravity (`agy`) run, `gemini-3.1-pro-high` composed a 48.4s solo (peak thermal `0.1315 / 0.55`, 0 clamps) and `gemini-3.7-flash-high` listened to the rendered WAV and passed it at `8.8/10` — 148.7s total before touching hardware.
 
-[INSERT: 1 crisp sentence after recording on the real MBP — e.g. "Loudest peak on my glass landed at XXX Hz, and taking the laptop off the desk mat doubled the volume."]
+[INSERT: 1 quick sentence from your final recorded take — e.g. measured live `hid latency` or how loud *Carol of the Bells* sounded off the wooden desk.]
 
-Repo (Swift CLI + Python twin + AGY loop): [LINK: https://github.com/n0012/trackpad-drum-solo]
+Repo: [LINK: https://github.com/n0012/trackpad-drum-solo]
 Deep dive: [LINK: https://nicklosier.com/trackpad-drum-solo]
 Video: [LINK: https://youtu.be/...]
 

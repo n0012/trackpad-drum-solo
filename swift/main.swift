@@ -34,14 +34,15 @@ func printUsage() {
       --amp <float>         Gentle sweep amplitude (default: 0.35, hard clamped <= 0.55)
 
     SAFETY:
-      Enforces 4 ms slices, max 6 tones/slice, normalized weights <= 1.0, master amp <= 0.85,
-      and a rolling 5.0 s thermal governor (warn 0.35, soft duck 0.45..0.55, cool clamp > 0.55).
+      Adaptive HID pacing (4 ms built-in SPI / 16 ms external USB-C & Bluetooth default, --slice-ms 4..40),
+      max 6 tones/slice, normalized weights <= 1.0, master amp <= 0.85, and a rolling 5.0 s thermal governor
+      (warn 0.35, soft duck 0.45..0.55, cool clamp > 0.55).
     """)
 }
 
 func failCLI(_ message: String, code: Int32 = 1) -> Never {
     cleanupHardwareAndTerminal()
-    FileHandle.standardError.write("\n  trackpad-drum-solo: \(message)\n\n".data(using: .utf8)!)
+    FileHandle.standardError.write(Data("\n  trackpad-drum-solo: \(message)\n\n".utf8))
     exit(code)
 }
 
@@ -177,7 +178,7 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
             }
             if val > ThermalGovernor.absoluteAmpCeiling {
                 FileHandle.standardError.write(
-                    String(format: "  note: --max-amp %.2f clamped to safety ceiling %.2f.\n", val, ThermalGovernor.absoluteAmpCeiling).data(using: .utf8)!
+                    Data(String(format: "  note: --max-amp %.2f clamped to safety ceiling %.2f.\n", val, ThermalGovernor.absoluteAmpCeiling).utf8)
                 )
             }
             cliMaxAmp = min(ThermalGovernor.absoluteAmpCeiling, val)

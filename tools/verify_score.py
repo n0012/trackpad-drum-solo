@@ -2,7 +2,7 @@
 """Deterministic schema, dramaturgy, and Issue #15 thermal validator for trackpad-drum-solo.
 
 Pure Python 3.11+ standard-library validator. Enforces:
-  - Strict JSON schema compliance (matching schema/solo.schema.json)
+  - Strict JSON schema compliance (matching schema/solo.schema.json, 19 voices: 12 percussion + 6 PVC tubes + 1 crystalline bell)
   - Contiguous structure coverage over bars 1..(total_bars + 1)
   - Contiguous, non-overlapping arrangement coverage over bars 1..total_bars
   - Hard duration limit <= min(safety.max_duration_seconds, 60.0) seconds

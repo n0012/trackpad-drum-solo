@@ -2,14 +2,14 @@
 """Unit & integration test suite for the trackpad-drum-solo Python engine.
 
 Validates:
-  - schema/solo.schema.json & presets/default_glass_profile.json & presets/_manifest.json
-  - All 3 built-in musical presets (schema, dramaturgy, thermal headroom, musicality)
+  - schema/solo.schema.json (19 voices: 12 percussion + 6 PVC tubes + 1 crystalline bell) & presets/_manifest.json
+  - All 9 built-in musical presets (schema, dramaturgy, thermal headroom, musicality)
   - Schema & dramaturgy rejection rules in tools/verify_score.py
   - Issue #15 thermal governor edge cases (soft ducking, hard cool-gap clamp, buzz throttling, 6-tone cap)
-  - hat_closed -> hat_open choke physics
+  - hat_closed -> hat_open choke physics & zero-bend crystalline bell synthesis
   - Rudiment expansion (single, flam, drag, double, buzz) & swing
   - Glass profile retuning (--glass dead-spot dodge, peak pull, glass_calibrated mode)
-  - Non-silent, non-clipping 44.1 kHz 16-bit mono WAV synthesis for all 3 presets
+  - Non-silent, non-clipping 44.1 kHz 16-bit mono WAV synthesis for all 9 presets
 """
 
 from __future__ import annotations
@@ -556,7 +556,7 @@ class TestThermalGovernorChokeRudimentsAndGlass(unittest.TestCase):
             {"bar": 1, "pattern": "two_bar"},
             {"bar": 3, "pattern": "empty"},
         ]
-        events, _, _ = render_wav.expand_score_events(score, render_wav.DEFAULT_PVC_HZ)
+        events, _, _ = render_wav.expand_score_events(score)
         # 2 + 2 + 3 + 2 + 4 = 13 expanded taps
         self.assertEqual(len(events), 13)
         self.assertGreaterEqual(min(ev.t for ev in events), 0.0)

@@ -362,16 +362,16 @@ struct GlassProfile: Codable {
     func responseGain(at hz: Double) -> Double {
         guard !responseDb.isEmpty, hz > 0 else { return 1.0 }
         let pts = responseDb.filter { $0.hz > 0 }.map { (x: log2($0.hz), db: $0.db) }.sorted { $0.x < $1.x }
-        guard !pts.isEmpty else { return 1.0 }
+        guard let first = pts.first, let last = pts.last else { return 1.0 }
         let refDb = pts.map(\.db).max() ?? 0.0
         let x = log2(hz)
         let db: Double
-        if x <= pts.first!.x {
-            db = pts.first!.db
-        } else if x >= pts.last!.x {
-            db = pts.last!.db
+        if x <= first.x {
+            db = first.db
+        } else if x >= last.x {
+            db = last.db
         } else {
-            var interpolated = pts.first!.db
+            var interpolated = first.db
             for i in 0..<(pts.count - 1) {
                 let a = pts[i], b = pts[i + 1]
                 if x >= a.x && x <= b.x {
@@ -564,7 +564,7 @@ func loadGlassProfile(at path: String?) -> (profile: GlassProfile, sourceLabel: 
         }
     }
     if let explicit = path {
-        FileHandle.standardError.write("warning: could not load glass profile at \(explicit); using built-in default.\n".data(using: .utf8)!)
+        FileHandle.standardError.write(Data("warning: could not load glass profile at \(explicit); using built-in default.\n".utf8))
     }
     return (GlassProfile.builtInDefault(), "built-in default")
 }

@@ -24,7 +24,7 @@ struct SplitMix64 {
     }
 }
 
-// MARK: - 18-Voice Catalog & Specs
+// MARK: - 19-Voice Catalog & Specs (12 Percussion + 6 PVC Tubes + 1 Crystalline Bell)
 
 struct VoiceSpec {
     let id: VoiceID
@@ -223,7 +223,7 @@ func compileSchedule(score: Score, glassProfile: GlassProfile, applyGlassRetune:
     )
 }
 
-// MARK: - 18-Voice Per-Slice Synthesis (1-to-1 with tools/render_wav.py)
+// MARK: - 19-Voice Per-Slice Synthesis (1-to-1 with tools/render_wav.py)
 
 struct SliceMixResult {
     let tones: [ToneComponent]      // Normalized weights sum to 1.0, count <= 6

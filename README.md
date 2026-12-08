@@ -1,13 +1,15 @@
 # 🥁 trackpad-drum-solo
 
-> Turn a MacBook Pro's Force Touch trackpad into a self-calibrating, Blue Man Group-inspired drum & PVC-pipe kit — speakers muted, zero third-party Swift dependencies, directed in a closed audio loop by Gemini via Antigravity (`agy`).
+> Turn an Apple Force Touch trackpad (built-in MacBook Pro or USB-C/Bluetooth Magic Trackpad) into a self-calibrating Blue Man Group PVC-pipe, drum, and holiday glass-bell kit — speakers muted, zero third-party Swift dependencies, directed in a closed audio loop by Gemini via Antigravity (`agy`).
 
 <p align="center">
   <!-- Replace with assets/demo.gif once recorded via scripts/mux_recording.sh -->
-  <img src="assets/demo.gif" alt="MacBook Pro playing a trackpad drum solo with speakers muted and 24-bit ANSI drum kit TUI running" width="820">
+  <img src="assets/demo.gif" alt="Apple Force Touch trackpad playing a drum and glass-bell solo with speakers muted and 24-bit ANSI TUI running" width="820">
 </p>
 
-<sub>*Speakers muted. Hands off the laptop. Sound coming straight off the Force Touch glass — [watch the full take on YouTube](https://youtube.com/) (placeholder until recorded) · [recording runbook](RECORDING.md).*</sub>
+<sub>*Speakers muted. Hands off the glass. Sound coming straight off the Force Touch actuator — [watch the full take on YouTube](https://youtube.com/) (placeholder until recorded) · [recording runbook](RECORDING.md) · [essay draft](docs/blog-draft.md).*</sub>
+
+> **Hardware testing note:** Live haptic playback so far has been tested on an **Apple Silicon Mac with a USB-C connected external Magic Trackpad (`--external`)** sitting bare on a wooden desk. Built-in MacBook Pro Force Touch support (`4 ms` SPI) and `calibrate` compile cleanly into the same binary and are ready to run on any Force Touch MacBook.
 
 ---
 
@@ -46,10 +48,10 @@ No external speakers. No audio hijack tricks. No third-party Swift dependencies.
   └─────────────────────────────────────────────────────────────────────────┘
                  │
                  ▼  verified solo JSON (schema/solo.schema.json)
-  [ ./trackpad-drum-solo play ]                 250 Hz slice mixer + 5s thermal governor
-                 │                              + 24-bit ANSI drum kit & PVC pipe TUI
+  [ ./trackpad-drum-solo play ]                 wall-clock adaptive HID mixer + 5s thermal governor
+                 │                              + 24-bit ANSI drum kit, PVC pipe & ★ BELL TUI
                  ▼  MTActuationActuate (CoreAudio SPEAKERS MUTED verified)
-  [ MacBook Pro Force Touch Glass ] ──▶ bare wooden desk ──▶ room air
+  [ Force Touch Glass (Magic Trackpad / MBP) ] ──▶ bare wooden desk ──▶ room air
 ```
 
 ---
@@ -100,6 +102,8 @@ Here, deterministic code owns everything physical:
 
 That acoustic twin unlocks a **closed multimodal loop** with Antigravity (`agy`): Gemini composes a 4-act score → Python validates and renders it → a second Gemini call actually *listens* to the rendered WAV + thermal telemetry via `prompts/audio_critic.md` and scores pocket, PVC melodic hook, dynamic contrast, and thermal headroom → revises until approved. Zero trackpad wear while iterating.
 
+**Measured live run (`./examples/run-via-agy.sh`):** `gemini-3.1-pro-high` composed a `48.4s` original Blue Man Group solo in `112.0s`, cleared `tools/verify_score.py` on Round 1 (`0` hard clamps, `0.1315` peak 5s thermal load vs. `0.55` cap), and `gemini-3.7-flash-high` listened directly to the rendered WAV and passed it at **`8.8/10`** in `35.9s` (`148.7s` end-to-end).
+
 ### 4. Things that sound like they'd help and don't
 
 - **Cranking `--max-amp` to `1.0`.** The engine deliberately hard-clamps at `0.85` (default `0.75`). Above `0.85`, perceived loudness barely increases while coil heat climbs as `amp^2` — and you inch straight toward Issue #15 territory.
@@ -107,7 +111,7 @@ That acoustic twin unlocks a **closed multimodal loop** with Antigravity (`agy`)
 - **Playing on a desk mat, soft wood pad, or your lap.** A neoprene desk pad eats half your volume and all your body resonance. Put the MacBook bare on a hard, hollow wooden desk and keep both hands completely off the chassis.
 - **Stacking 6 loud drums on the exact same 16th-note.** Because `sum(amp_i)` must normalize to `<= 1.0`, hitting kick + snare + crash + three PVC tubes simultaneously makes *every single voice quieter*. Linear drumming (one or two crisp voices per 16th-note slice, real ghost notes at `0.22–0.35`, breathing room in breakdowns) hits way louder on Force Touch glass than dense rock chords.
 - **Letting the LLM emit raw frequencies or millisecond timestamps.** It drifts, repeats stale rhythms, and ignores dead spots. Keep the score grid-locked in 16th-note steps with named voices and let the deterministic engine resolve swing, rudiments, glass retuning, and thermal ducking.
-- **Blindly blasting 250 Hz packets over Bluetooth HID.** A built-in MacBook trackpad sits on fast internal SPI (`4 ms` slices are trivial), but an external Magic Trackpad over Bluetooth (~66–90 Hz) or USB-C (~125 Hz) blocks `MTActuationActuate` for 8–15 ms per packet — turning a fixed-index loop at 152 BPM (*Wipe Out*) into 50 BPM slow motion. Locking the live loop to `mach_absolute_time()` wall clock with adaptive `1.20×` EWMA HID pacing (`--slice-ms`, defaulting to `16 ms` on `--external`), transient-snapped wakes, and sustained PVC/bell stretching (`<= 26 ms`) keeps external trackpads dead on tempo without losing 4 ms-slot thermal accuracy.
+- **Blindly blasting 250 Hz packets over USB-C or Bluetooth HID.** A built-in MacBook trackpad sits on fast internal SPI (`4 ms` slices are trivial), but live testing on a USB-C external Magic Trackpad (`125 Hz` / `8 ms` HID poll — Bluetooth is ~`66–90 Hz`) showed synchronous `4 ms` packets saturate the pipe 2× and drag 152 BPM *Wipe Out* into slow motion behind `--preview`. Locking live playback to `mach_absolute_time()` wall clock with adaptive `1.20×` EWMA HID pacing (`--slice-ms`, defaulting to `16 ms` on `--external`), transient-snapped wakes, and sustained PVC/bell stretching (`<= 26 ms`) keeps external trackpads dead on tempo without losing 4 ms-slot thermal accuracy.
 
 ---
 

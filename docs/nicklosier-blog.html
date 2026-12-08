@@ -1,0 +1,658 @@
+<!doctype html>
+<!--
+  Static page ready to drop verbatim into nick-profile/site/public/trackpad-drum-solo/index.html
+  (served at https://nicklosier.com/trackpad-drum-solo/). Deliberately not a Vite entry —
+  plain HTML + inline CSS matching nicklosier.com/profile-architecture/.
+  Markdown source of record: docs/blog-draft.md. Edit both.
+
+  This page is deliberately INDEXABLE: it carries no noindex meta tag; add
+  https://nicklosier.com/trackpad-drum-solo/ to sitemap.xml when publishing.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://nicklosier.com/trackpad-drum-solo/" />
+    <title>Turning a Muted Magic Trackpad Into a Blue Man Group &amp; Holiday Glass-Bell Kit · Nick Losier</title>
+    <meta
+      name="description"
+      content="Private haptic APIs, a 125 Hz USB-C HID bottleneck, a 5-second thermal governor, Holiday Glass Bells, and a closed-loop Gemini drum director that listens to its own solo before the glass ever vibrates."
+    />
+    <meta
+      property="og:title"
+      content="Turning a Muted Magic Trackpad Into a Blue Man Group &amp; Holiday Glass-Bell Kit · Nick Losier"
+    />
+    <meta
+      property="og:description"
+      content="Speakers muted, hands off the glass: turning Force Touch trackpad physics into Blue Man Group PVC pipes and crystalline holiday bells with zero-dep Swift and Antigravity."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://nicklosier.com/trackpad-drum-solo/" />
+    <style>
+      :root {
+        --bone: #f0eee6;
+        --bone-soft: #f7f6f1;
+        --ink: #141413;
+        --ink-soft: #3d3a34;
+        --ink-faint: #615c52;
+        --ink-line: #dad6c9;
+        --clay: #c25a38;
+        --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bone);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-weight: 300;
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 44rem; margin: 0 auto; padding: 4rem 1.5rem 6rem; }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-faint);
+        margin-bottom: 1rem;
+      }
+      h1 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 2.35rem;
+        line-height: 1.15;
+        margin: 0 0 1rem;
+      }
+      h2 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 1.5rem;
+        margin: 3rem 0 1rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--ink-line);
+      }
+      .lede { font-size: 1.15rem; color: var(--ink-soft); }
+      p { color: var(--ink-soft); }
+      li { color: var(--ink-soft); margin-bottom: 0.55rem; }
+      strong { color: var(--ink); font-weight: 600; }
+      em { font-style: italic; }
+      a { color: var(--clay); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+      blockquote {
+        margin: 1.5rem 0;
+        padding: 0.25rem 0 0.25rem 1.25rem;
+        border-left: 3px solid var(--clay);
+        color: var(--ink);
+        font-family: var(--display);
+        font-size: 1.1rem;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.85em;
+        background: var(--bone-soft);
+        border: 1px solid var(--ink-line);
+        border-radius: 4px;
+        padding: 0.1em 0.35em;
+      }
+      pre {
+        background: #fff;
+        border: 1px solid var(--ink-line);
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        overflow-x: auto;
+        font-size: 0.84rem;
+        line-height: 1.6;
+      }
+      pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+      pre.diagram { line-height: 1.45; color: var(--ink-soft); }
+      .callout {
+        background: #fff;
+        border: 1px solid var(--ink-line);
+        border-radius: 16px;
+        padding: 1.25rem 1.5rem;
+        margin: 1.5rem 0;
+      }
+      .callout p:first-child { margin-top: 0; }
+      .callout p:last-child { margin-bottom: 0; }
+      .insert-slot {
+        background: var(--bone-soft);
+        border: 1.5px dashed var(--clay);
+        border-radius: 16px;
+        padding: 1.25rem 1.5rem;
+        margin: 1.75rem 0;
+        font-size: 0.94rem;
+        color: var(--ink-soft);
+      }
+      .insert-slot .slot-tag {
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--clay);
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.4rem;
+      }
+      .table-wrap { overflow-x: auto; margin: 1.5rem 0; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--ink-line);
+        border-radius: 12px;
+        overflow: hidden;
+        font-size: 0.92rem;
+      }
+      th, td {
+        text-align: left;
+        padding: 0.7rem 0.9rem;
+        border-bottom: 1px solid var(--ink-line);
+        vertical-align: top;
+      }
+      th {
+        background: var(--bone-soft);
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 0.82rem;
+        letter-spacing: 0.03em;
+      }
+      tr:last-child td { border-bottom: 0; }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+        gap: 0.85rem;
+        margin: 1.5rem 0;
+      }
+      .stat-card {
+        background: #fff;
+        border: 1px solid var(--ink-line);
+        border-radius: 12px;
+        padding: 0.9rem 1.05rem;
+      }
+      .stat-num {
+        font-family: var(--display);
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.2;
+      }
+      .stat-label {
+        font-size: 0.8rem;
+        color: var(--ink-faint);
+        margin-top: 0.2rem;
+      }
+      footer {
+        margin-top: 4rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--ink-line);
+        font-size: 0.9rem;
+        color: var(--ink-faint);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      @media (max-width: 600px) {
+        .wrap { padding: 2.5rem 1.15rem 4rem; }
+        h1 { font-size: 1.85rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="eyebrow">Notes · Physical AI &amp; Audio Hacks</div>
+      <h1>Turning a Muted Magic Trackpad Into a Blue Man Group &amp; Holiday Glass-Bell Kit</h1>
+      <p class="lede">
+        Private haptic APIs, a 125 Hz USB-C HID bottleneck, a 5-second thermal governor, and a closed-loop Gemini drum
+        director that listens to its own solo before the glass ever vibrates.
+      </p>
+
+      <p>
+        On Sunday evening I scrolled past a LinkedIn clip from
+        <a href="https://in.linkedin.com/in/sanyam-verma" target="_blank" rel="noopener noreferrer">Sanyam Verma</a>
+        demoing Cody Collier's
+        <a href="https://github.com/os6/nospeaker" target="_blank" rel="noopener noreferrer"><code>nospeaker</code></a>
+        — a single Swift file that bypasses macOS speakers and turns Apple's Force Touch trackpad into an audible sound
+        source. I reposted it with a dare to myself:
+      </p>
+
+      <blockquote>“creative hack of the day! trackpad drum solo up next on my mbp!”</blockquote>
+
+      <p>
+        I'm a drummer first and an engineer second. At home I have a Roland TD-17 V-drums kit MIDI-modded to talk to a
+        computer and a PS3. So while everyone else was making trackpads hum synths or talk like a haunted laptop, my
+        brain went straight to one question: <em>okay, it can vibrate — can it hold a pocket?</em>
+      </p>
+
+      <p>
+        Two evenings, one live hardware surprise over USB-C, and a December detour into crystalline glass bells later,
+        the answer is yes — <strong>if you stop trying to make a sheet of glass sound like a Ludwig rock kit and build
+        the instrument the glass actually wants to be.</strong>
+      </p>
+
+      <!-- Replace this dashed box with your YouTube iframe or <video controls> once recorded -->
+      <div class="insert-slot">
+        <span class="slot-tag">[INSERT: Hero Video Embed]</span>
+        Drop in the single-take performance video here (16:9 YouTube iframe or local <code>&lt;video controls&gt;</code>)
+        — macOS volume visibly muted on screen, terminal showing the green <code>SPEAKERS MUTED</code> badge and
+        animated 24-bit ANSI drum / PVC / bell TUI, hands completely off the trackpad, bare wooden desk audio live.
+      </div>
+
+      <div class="callout">
+        <p>
+          <strong>Hardware honesty note:</strong> All live haptic testing so far was run on an
+          <strong>Apple Silicon Mac with a USB-C connected external Magic Trackpad (<code>--external</code>)</strong>
+          sitting bare on a wooden desk — which turned out to be a gift, both because an external trackpad is
+          replaceable while testing limits and because USB-C exposed a real HID timing bug we never would have caught on
+          built-in SPI alone. Built-in MacBook Pro Force Touch support (<code>4 ms</code> SPI) and
+          <code>calibrate</code> compile cleanly into the same binary and are ready for any Force Touch MacBook.
+        </p>
+      </div>
+
+      <p>
+        The full code is open-source at
+        <a href="https://github.com/n0012/trackpad-drum-solo" target="_blank" rel="noopener noreferrer"><code>github.com/n0012/trackpad-drum-solo</code></a>.
+        Here is how it works — the acoustics, the USB-C bug, the thermal guardrails, the December holiday-bells pivot,
+        and the live closed-loop Antigravity (<code>agy</code>) run where Gemini wrote a solo, listened to it, and
+        graded its own pocket <code>8.8/10</code>.
+      </p>
+
+      <h2>1. The glass picks the instrument</h2>
+      <p>
+        A Force Touch trackpad does not physically click. It's a fixed pane of glass bolted over Apple's linear resonant
+        actuator (the Taptic Engine). When you press it, force sensors fire a micro-pulse that convinces your finger a
+        button moved.
+      </p>
+      <p>
+        <code>nospeaker</code> showed that Apple's private <code>MultitouchSupport.framework</code> — loaded dynamically
+        via <code>dlopen</code> with zero SIP changes and zero special entitlements — exposes
+        <code>MTActuationCreateFromDictionary</code> and <code>MTActuationActuate</code>. Hand it a
+        <code>CFDictionary</code> containing a <code>BaseWaveform</code> (Gaussian transient) plus up to
+        <strong>6 simultaneous sine tones</strong>, and the actuator vibrates the glass and aluminum chassis fast enough
+        to radiate sound into the room.
+      </p>
+      <p>When you look at what that hardware actually does acoustically, three constraints jump off the page:</p>
+      <ol>
+        <li>
+          <strong>Almost no sub-bass.</strong> Below ~150 Hz the glass barely moves enough air to clear a quiet room's
+          noise floor. A 55 Hz arena kick drum on Force Touch glass sounds like a polite mosquito.
+        </li>
+        <li>
+          <strong>A loud, resonant midrange.</strong> Between ~440 Hz and 2,000 Hz (peaking near 1 kHz), the glass
+          couples into the room at +16 to +34 dB over ambient noise — with sharp resonant peaks and sudden dead spots
+          unique to each pane of glass.
+        </li>
+        <li>
+          <strong>Quantized highs.</strong> Community glass-mapping runs (<code>nospeaker</code> PR #23) showed that
+          above ~1.6 kHz on Apple Silicon trackpads, the driver quantizes frequency to discrete steps around
+          <code>24000 / n</code> Hz (~7 distinct pitches in the top octave) — rough for delicate upper melodies, totally
+          fine for noisy hi-hats, snare wires, and crash shimmer.
+        </li>
+      </ol>
+      <p>
+        As a drummer, that response curve immediately points at two real-world percussion instruments that <em>live</em>
+        inside 260 Hz–1,568 Hz:
+      </p>
+      <ul>
+        <li>
+          <strong>Blue Man Group's pitched PVC pipes (<code>pvc_1</code>..<code>pvc_6</code>).</strong> A struck
+          cylindrical tube has a hollow fundamental plus a prominent <code>3×</code> odd harmonic, a quick
+          <code>+14%</code> mallet pitch-drop, and a crisp attack slap — mapping almost 1-to-1 onto a 6-sine additive
+          slice with a tiny Gaussian tap. Pair six PVC tubes with click-forward linear percussion (a Gaussian punch +
+          <code>1,850 Hz</code> beater click + <code>538 → 118 Hz</code> pitch-dive kick, <code>215 Hz</code> shell +
+          randomized <code>1.45–3.75 kHz</code> snare wires, rimshot, cowbell, choked hi-hats, flams, drags, and buzz
+          rolls), and every voice lands where the glass is loudest.
+        </li>
+        <li>
+          <strong>Crystalline tubular bells (<code>bell</code>, the 19th voice).</strong> Since it's December, we asked
+          what sounds unmistakably musical on glass within the first two seconds of a video. Rock rolls work,
+          <em>but</em> a zero-pitch-bend tubular bell — <code>1×</code> fundamental + <code>2×</code> octave +
+          <code>2.756×</code> bell partial + a <code>&lt;10 ms</code> <code>4×</code> chime strike over a
+          <code>320 ms</code> ring — sits dead-center in the trackpad's cleanest <code>440–1,500 Hz</code> sweet spot
+          and is naturally low duty cycle. That unlocked two 100% public-domain holiday arrangements:
+          <ul>
+            <li>
+              <strong><em>Carol of the Bells</em></strong> (Blue Man Group × TSO, 120 BPM, ~42s, <strong>155 bell
+              hits</strong>): unmistakable <code>Bb4–A4–Bb4–G4</code> ostinato over descending
+              <code>G4→F4→Eb4→D4</code> PVC bass and a pounding tom build, peaking at <code>0.2747 / 0.55</code>
+              5-second thermal load.
+            </li>
+            <li>
+              <strong><em>Jingle Bells</em></strong> (Sleigh-Bell &amp; Blue Man PVC Funk, 132 BPM, ~38s, <strong>58
+              bell hits</strong>): bright <code>523–880 Hz</code> (<code>C5–A5</code>, plus a <code>C6</code> outro)
+              sleigh bells layered over a bouncy C-major PVC bassline and ghost-note pocket, peaking at
+              <code>0.1799 / 0.55</code>.
+            </li>
+          </ul>
+        </li>
+      </ul>
+      <p>
+        To handle per-device resonances and dead spots, <code>./trackpad-drum-solo calibrate</code> runs a gentle
+        10-second stepped sine sweep (32 log-spaced frequencies from 120 Hz to 3,600 Hz at <code>0.35</code> amp,
+        140 ms on / 120 ms cool gap), listens via <code>AVAudioEngine</code>, runs Goertzel DFT per frequency, and
+        writes <code>glass_profile.json</code> so <code>--glass</code> nudges PVC tubes onto peaks and off dead spots.
+      </p>
+
+      <div class="insert-slot">
+        <span class="slot-tag">[INSERT (Optional): Live Measurements]</span>
+        Measured <code>glass_profile.json</code> top resonant peaks / dead spots and the printed
+        <code>hid latency: avg X.X ms (max Y.Y ms) · slice Z.Z ms</code> summary from the final recorded take.
+      </div>
+
+      <h2>2. The USB-C 125 Hz bug we hit on real hardware</h2>
+      <p>
+        The <code>--preview</code> speaker twin sounded awesome on the very first compile. Then I plugged in an external
+        USB-C Magic Trackpad and fired up <code>wipe-out</code> at 152 BPM.
+      </p>
+      <p>It played in slow motion.</p>
+      <p>
+        Not slightly behind the beat — noticeably stretched, dragging far behind the speaker preview. The bug was
+        blindingly obvious the second we looked at the transport layer:
+      </p>
+      <ul>
+        <li>
+          Our original <code>runLiveHapticSolo</code> loop blindly stepped <code>for sliceIdx in 0..&lt;totalSlices</code>,
+          firing a synchronous <code>MTActuationActuate</code> (<code>IOHIDDeviceSetReport</code>) every
+          <strong>4.0 ms (250 Hz)</strong>.
+        </li>
+        <li>
+          A built-in MacBook trackpad rides an internal SPI bus that swallows 250 Hz packets without blinking.
+        </li>
+        <li>
+          A <strong>USB-C external Magic Trackpad polls HID at 125 Hz (8 ms)</strong> — and Bluetooth HID polls even
+          slower (~66–90 Hz / 11–15 ms). Every synchronous packet blocked for 8–15 ms, saturating the USB-C pipe by
+          <strong>2×</strong> and stretching 25 sequential 4 ms slices per 16th-note into a syrupy crawl.
+        </li>
+      </ul>
+      <p>
+        The fix touched three files (<code>swift/HapticEngine.swift</code>, <code>swift/DrumSynth.swift</code>,
+        <code>swift/main.swift</code>) and completely eliminated the drift:
+      </p>
+      <ol>
+        <li>
+          <strong>Wall-clock-locked playback.</strong> Every loop tick reads real elapsed time via
+          <code>mach_absolute_time()</code> instead of counting slice indices. If HID hiccups for 12 ms, no drum onset
+          gets dropped or dragged — every hit scheduled up to <code>t</code> fires right on time.
+        </li>
+        <li>
+          <strong>Adaptive HID slice pacing (<code>--slice-ms</code>).</strong> <code>HapticMotor</code> times every
+          <code>MTActuationActuate</code> call with <code>mach_absolute_time()</code> and tracks
+          <code>ewmaActuateMs</code>. Built-in SPI trackpads keep <code>4.0 ms</code>; external Magic Trackpads
+          (<code>--external</code>) default to <code>16.0 ms</code> and dynamically widen to
+          <code>1.20 × ewmaActuateMs</code> (capped at <code>32 ms</code>) so USB-C and Bluetooth pipes never back up.
+        </li>
+        <li>
+          <strong>Onset-snapped waking + smooth sustained bursts.</strong> The scheduler wakes at
+          <code>min(t + effectiveSlice, nextHitTime)</code> so fast transients land cleanly, while sustained PVC and
+          <code>bell</code> tails stretch hardware packet durations up to <code>26 ms</code> so melodic notes ring
+          smoothly instead of chopping.
+        </li>
+        <li>
+          <strong>Exact 4 ms thermal accounting across variable slices.</strong> Variable-length packets and silent gaps
+          quantize into exact 4 ms slots in the thermal ring buffer, so the 5-second thermal ceiling stays
+          mathematically identical whether you run at 4 ms or 16 ms.
+        </li>
+      </ol>
+      <p>
+        At the end of every live take, the CLI prints
+        <code>hid latency: avg X.X ms (max Y.Y ms) · slice Z.Z ms · actual A.As / score B.Bs</code> so you can verify
+        wall-clock lock in numbers instead of guessing by ear.
+      </p>
+
+      <h2>3. Physical hardware always collects its receipts</h2>
+      <p>
+        Earlier this year I built
+        <a href="https://huggingface.co/spaces/n0012/reachy-beat-robots" target="_blank" rel="noopener noreferrer"><code>reachy-beat-robots</code></a>,
+        a Hugging Face Space that makes a Pollen Robotics Reachy Mini dance bar-locked to Kraftwerk, Daft Punk, and
+        Fatboy Slim. On an early test, an over-aggressive double-time outro compounded head pitch and body yaw until
+        Reachy literally shimmied off the edge of my desk. Every move pattern since then has lived inside hard per-axis
+        caps (<code>x = 0</code>, rotations <code>&lt;= 18°</code>, body yaw <code>&lt;= 14°</code>, half-sine
+        return-to-zero antenna pulses).
+      </p>
+      <p>
+        Force Touch trackpads have their own version of walking off the table.
+        <a href="https://github.com/os6/nospeaker/issues/15" target="_blank" rel="noopener noreferrer"><code>os6/nospeaker</code> Issue #15</a>
+        documented an M1 MacBook Air running full-amplitude shows four times back-to-back until the kernel logged 6,303
+        <code>AppleActuatorHIDEventDriver::simpleSetReport returned 0xE00002BC</code> (<code>kIOReturnError</code>)
+        errors — after which haptics stayed dead across reboots.
+      </p>
+      <p>
+        Short decaying percussion hits and ringing bells have a much friendlier duty cycle than continuous sine sweeps
+        or speech synthesis, <strong>if you engineer hard limits before playing the first note.</strong> Both
+        <code>swift/HapticEngine.swift</code> and <code>tools/verify_score.py</code> enforce the exact same thermal
+        governor:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Guardrail</th>
+              <th>Limit</th>
+              <th>Why it exists</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Per-slice polyphony &amp; sum</td>
+              <td>Max <code>6</code> tones/slice, <code>sum(amp_i) &lt;= 1.0</code></td>
+              <td>Exceeding <code>1.0</code> stalls <code>MTActuationActuate</code></td>
+            </tr>
+            <tr>
+              <td>Master amplitude</td>
+              <td>Default <code>0.75</code>, hard clamp <code>&lt;= 0.85</code></td>
+              <td>Heat scales as <code>amp^2</code>; <code>0.75</code> nearly halves coil load vs. <code>1.0</code></td>
+            </tr>
+            <tr>
+              <td>Rolling 5.0 s thermal load</td>
+              <td><code>mean(slice_level^2)</code> over 1,250 4 ms slots: warn <code>&gt;= 0.35</code>, linear duck <code>0.45..0.55</code>, hard cool-gap clamp <code>&gt; 0.55</code> until <code>&lt; 0.50</code></td>
+              <td>Keeps dense climax fills from overheating the coil</td>
+            </tr>
+            <tr>
+              <td>Buzz-roll throttle</td>
+              <td>Trims 4-tap buzz tails above <code>0.42</code> rolling load</td>
+              <td>Prevents 32nd-note/buzz flurries from spiking duty cycle</td>
+            </tr>
+            <tr>
+              <td>Musical structure caps</td>
+              <td><code>&lt;= 75 s</code> max (<code>60 s</code> default), single <code>energy: 5</code> climax, mandatory <code>breakdown</code> (<code>energy &lt;= 2</code>) on solos <code>&gt;= 16</code> bars</td>
+              <td>Gives both the listener's ear and the Taptic Engine a breather</td>
+            </tr>
+            <tr>
+              <td>Signal teardown</td>
+              <td><code>SIGINT</code> / <code>SIGTERM</code> calls <code>MTActuatorClose</code> + restores terminal</td>
+              <td>Never strands the HID actuator open on Ctrl-C</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        Notice one happy collision between drumming and hardware limits: because <code>sum(amp_i)</code> normalizes to
+        <code>&lt;= 1.0</code> on every slice, slamming kick + snare + crash + three PVC tubes on the exact same
+        16th-note makes <em>every voice quieter</em>. <strong>Linear drumming</strong> — one or two crisp voices per
+        16th-note, real ghost notes at <code>0.22–0.35</code>, breathing room in breakdowns — is both funkier and
+        acoustically louder on Force Touch glass.
+      </p>
+
+      <h2>4. “DSP measures, Gemini interprets” — now with ears</h2>
+      <p>
+        The central rule from <code>reachy-beat-robots</code> was never to let an LLM do signal processing. On Reachy,
+        Gemini once guessed Daft Punk's <em>Robot Rock</em> at 104 BPM when <code>librosa</code> measured 112.35, and
+        fabricated a mathematically flat 120.00 BPM grid for Kraftwerk that drifted out of sync within twenty seconds.
+        Once deterministic DSP handled measurement and Gemini handled musical interpretation against a strict JSON
+        schema, the routines immediately clicked.
+      </p>
+      <p>
+        <code>trackpad-drum-solo</code> keeps that exact split and adds something I didn't have on a physical robot:
+        <strong>a bit-for-bit acoustic software twin (<code>--render-wav</code>)</strong>.
+      </p>
+
+      <pre class="diagram"><code>  [ calibrate ] ──▶ glass_profile.json (measured peaks + dead spots)
+                           │
+                           ▼
+        ┌─── agy -p (prompts/drum_director.md) ───┐
+        │                  │                      │
+        │                  ▼  JSON solo           │  revision notes
+        │       tools/verify_score.py             │  (schema, thermal,
+        │       (schema + 5s thermal sim)         │   or musical feedback)
+        │                  │                      │
+        │                  ▼  verified            │
+        │       tools/render_wav.py               │
+        │       (4ms / 6-sine / glass-EQ WAV)     │
+        │                  │                      │
+        │                  ▼                      │
+        └─── agy -p (prompts/audio_critic.md) ────┘
+                  (Gemini listens to WAV)
+                           │  PASS
+                           ▼
+        ./trackpad-drum-solo play solo.json --external --require-muted</code></pre>
+
+      <p>
+        Both <code>swift/DrumSynth.swift</code> and <code>tools/render_wav.py</code> implement the exact same 19-voice
+        synthesis, rudiment expansion (<code>flam</code> <code>-18 ms</code>, <code>drag</code> <code>-36/-18 ms</code>,
+        <code>double</code> <code>+32 ms</code>, <code>buzz</code> 4-tap decay), <code>hat_open</code> choke, glass
+        resonance EQ, and thermal governor, rendering a 44.1 kHz 16-bit mono WAV with zero trackpad wear.
+      </p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num">112.0s</div>
+          <div class="stat-label"><code>gemini-3.1-pro-high</code> composed a 48.4s Blue Man solo</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">0.1315</div>
+          <div class="stat-label">Peak 5s thermal load (cap 0.55 · 0 hard clamps · Round 1 pass)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">8.8 / 10</div>
+          <div class="stat-label"><code>gemini-3.7-flash-high</code> multimodal WAV critique in 35.9s (148.7s total)</div>
+        </div>
+      </div>
+
+      <p>
+        In a live <code>./examples/run-via-agy.sh</code> run, <code>gemini-3.1-pro-high</code> wrote a complete 4-act
+        solo, <code>tools/verify_score.py</code> cleared it on Round 1 with generous thermal headroom, and a separate
+        model tier — <code>gemini-3.7-flash-high</code> via <code>prompts/audio_critic.md</code> — listened directly to
+        the rendered WAV and scored its pocket, PVC hook, dynamic space, glass fit, and headroom at
+        <strong>8.8/10</strong> before the actuator ever fired. Separating the composer from the critic matters for the
+        same reason code review works: the model that wrote the groove shouldn't grade its own pocket.
+      </p>
+
+      <h2>5. Things that sound like they'd help — and don't</h2>
+      <ul>
+        <li>
+          <strong>Cranking <code>--max-amp</code> to <code>1.0</code>.</strong> Minimal loudness gain, huge jump in
+          thermal load (<code>amp^2</code>), straight toward Issue #15. Staying at <code>0.75</code> on a bare wooden
+          desk beats <code>1.0</code> on a padded surface every time.
+        </li>
+        <li>
+          <strong>Blindly blasting 250 Hz packets over USB-C or Bluetooth.</strong> As <em>Wipe Out</em> proved on the
+          first live run, external Magic Trackpads poll at 66–125 Hz. Without wall-clock locking and adaptive
+          <code>--slice-ms</code> pacing, fast grooves collapse into slow motion.
+        </li>
+        <li>
+          <strong>Writing heavy 50–80 Hz sub-bass kicks.</strong> Below 150 Hz the glass is practically silent. The
+          illusion of a punchy kick comes from the Gaussian tap, a <code>1,850 Hz</code> beater click, and a fast
+          <code>538 → 118 Hz</code> pitch dive that your ear fills in psychoacoustically.
+        </li>
+        <li>
+          <strong>Leaving the trackpad on a desk mat.</strong> A neoprene pad eats half your volume and all your body
+          resonance. Bare glass/aluminum feet on a hard, hollow wooden desk turn the tabletop into a soundboard — and
+          keep your hands completely off the chassis while it plays.
+        </li>
+        <li>
+          <strong>Stacking big simultaneous drum chords.</strong> Every overlapping loud voice steals amplitude headroom
+          from the rest of the 4 ms slice. Space, ghost notes, and clean linear phrasing hit way louder on glass.
+        </li>
+      </ul>
+
+      <div class="insert-slot">
+        <span class="slot-tag">[INSERT: Live Acoustic Reaction]</span>
+        One short paragraph after filming the final take — how <em>Carol of the Bells</em> / <em>Jingle Bells</em>
+        sounded live off the bare wooden desk and what surprised me most watching it play back.
+      </div>
+
+      <h2>6. Designing single-take proof into the CLI</h2>
+      <p>
+        Any video claiming <em>“a muted Apple trackpad is playing Carol of the Bells”</em> invites healthy internet
+        skepticism: <em>you dubbed audio in post.</em> Rather than arguing in the comments, the proof is baked into the
+        recording workflow (<code>RECORDING.md</code>):
+      </p>
+      <ol>
+        <li>
+          <strong>System audio muted on camera</strong> — the single uncut take opens showing macOS speakers muted, then
+          stays on the trackpad and terminal from countdown through the final crash choke.
+        </li>
+        <li>
+          <strong>CoreAudio verification</strong> — <code>--require-muted</code> refuses to fire the actuator unless
+          CoreAudio confirms system output is muted, and the 24-bit ANSI TUI renders a prominent green
+          <code>SPEAKERS MUTED</code> badge alongside the animated drum pads, 6 PVC tubes, gleaming
+          <code>★ BELL</code> chime indicator, and live thermal bar.
+        </li>
+        <li>
+          <strong>Hands visibly off the glass</strong> — <code>--slate 5</code> gives five seconds to step back, and
+          <code>--sync-clap</code> fires a single rimshot + full-screen visual flash at <code>t = 0</code> so
+          <code>scripts/mux_recording.sh</code> aligns a close desk mic cleanly in <code>ffmpeg</code> without touching
+          the cut.
+        </li>
+      </ol>
+
+      <h2>7. Try it yourself</h2>
+      <p>
+        Requires a Force Touch MacBook (2015+) or an external Magic Trackpad 2+ (<code>--external</code>), macOS with
+        Xcode Command Line Tools (Swift 5.7+), and zero third-party Swift packages:
+      </p>
+      <pre><code>git clone https://github.com/n0012/trackpad-drum-solo.git
+cd trackpad-drum-solo
+./build.sh
+
+# Browse all 9 presets &amp; preview over speakers first (zero motor wear)
+./trackpad-drum-solo list
+./trackpad-drum-solo play carol-of-the-bells --preview
+
+# Mute macOS speakers, set your USB-C Magic Trackpad bare on wood, hands off, and play:
+./trackpad-drum-solo play carol-of-the-bells --external --slate 5 --require-muted
+./trackpad-drum-solo play jingle-bells --external --slate 5 --require-muted
+./trackpad-drum-solo play wipe-out --external --slate 5 --require-muted
+
+# On a Force Touch MacBook Pro, calibrate your glass first and drop --external:
+./trackpad-drum-solo calibrate --out glass_profile.json
+./trackpad-drum-solo demo --glass glass_profile.json --slate 5 --require-muted</code></pre>
+
+      <p>To let Antigravity (<code>agy</code>) compose, validate, listen to, and refine a fresh solo:</p>
+      <pre><code>./examples/run-via-agy.sh "45-second Blue Man Group PVC pipe call-and-response with a crisp breakdown"</code></pre>
+
+      <h2>Credits</h2>
+      <p>This project stands on other people's shoulders:</p>
+      <ul>
+        <li>
+          <strong>Cody Collier (<a href="https://github.com/os6/nospeaker" target="_blank" rel="noopener noreferrer"><code>os6/nospeaker</code></a>, MIT)</strong>
+          — who cracked open <code>MultitouchSupport.framework</code>'s multi-tone
+          <code>MTActuationCreateFromDictionary</code> / <code>MTActuationActuate</code> path, CoreAudio mute detection,
+          formant speech on trackpads, and documented both the acoustic curve and Issue #15 safety boundary.
+        </li>
+        <li>
+          <strong><a href="https://in.linkedin.com/in/sanyam-verma" target="_blank" rel="noopener noreferrer">Sanyam Verma</a></strong>
+          — whose LinkedIn clip of <code>nospeaker</code> sparked the whole rabbit hole.
+        </li>
+        <li>
+          <strong><a href="https://github.com/pollen-robotics/reachy_mini" target="_blank" rel="noopener noreferrer">Pollen Robotics</a></strong>
+          &amp;
+          <strong><a href="https://huggingface.co/spaces/n0012/reachy-beat-robots" target="_blank" rel="noopener noreferrer"><code>reachy-beat-robots</code></a></strong>
+          — where the <em>“DSP measures, Gemini interprets”</em> split and hardware-first safety caps earned their keep
+          the hard way.
+        </li>
+      </ul>
+
+      <footer>
+        <a href="/">nicklosier.com</a>
+        <span>MIT Licensed · <a href="https://github.com/n0012/trackpad-drum-solo" target="_blank" rel="noopener noreferrer">github.com/n0012/trackpad-drum-solo</a> · Views are my own and do not represent any employer.</span>
+      </footer>
+    </div>
+  </body>
+</html>

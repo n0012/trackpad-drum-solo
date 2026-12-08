@@ -181,9 +181,9 @@ private final class TuiCanvas {
             if writeCursor != i {
                 out += "\u{1B}[\(originY + i / w + 1);\(originX + i % w + 1)H"
             }
-            if pen == nil || pen!.bold != c.bold { out += c.bold ? "\u{1B}[1m" : "\u{1B}[22m" }
-            if pen == nil || pen!.fg != c.fg { out += c.fg.fgSeq }
-            if pen == nil || pen!.bg != c.bg { out += c.bg.bgSeq }
+            if pen?.bold != c.bold { out += c.bold ? "\u{1B}[1m" : "\u{1B}[22m" }
+            if pen?.fg != c.fg { out += c.fg.fgSeq }
+            if pen?.bg != c.bg { out += c.bg.bgSeq }
             out.append(c.ch)
             pen = c
             writeCursor = (i % w == w - 1) ? -1 : i + 1
