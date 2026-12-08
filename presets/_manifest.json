@@ -4,6 +4,28 @@
   "default_demo_slug": "blue-man-glass",
   "presets": [
     {
+      "slug": "carol-of-the-bells",
+      "title": "Carol of the Bells (Glass TSO)",
+      "file": "carol-of-the-bells.json",
+      "style": "Blue Man Group x TSO Holiday Bells & Rock",
+      "bpm": 120.0,
+      "total_bars": 20,
+      "approx_duration_seconds": 44.0,
+      "featured": true,
+      "description": "Public-domain Carol of the Bells for Force Touch glass: crystalline carillon bells over descending Blue Man Group PVC bass (G4-F4-Eb4-D4) and TSO rock tom builds."
+    },
+    {
+      "slug": "jingle-bells",
+      "title": "Jingle Bells (Sleigh-Bell & PVC Funk)",
+      "file": "jingle-bells.json",
+      "style": "Holiday Tubular Bell / Blue Man Group PVC Funk",
+      "bpm": 132.0,
+      "total_bars": 20,
+      "approx_duration_seconds": 40.2,
+      "featured": true,
+      "description": "Crystalline zero-bend tubular bells singing the Jingle Bells chorus in the 523-1046 Hz glass sweet spot over a bouncy C-major Blue Man Group PVC funk groove."
+    },
+    {
       "slug": "wipe-out",
       "title": "Wipe Out",
       "file": "wipe-out.json",

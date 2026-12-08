@@ -3,7 +3,7 @@
 
 Pure Python 3.11+ standard-library implementation matching swift/DrumSynth.swift
 and swift/HapticEngine.swift 1-to-1:
-  - 12 percussion voices + 6 Blue Man Group pitched PVC tubes (18 voices total)
+  - 12 percussion voices + 6 Blue Man Group pitched PVC tubes + 1 crystalline tubular bell (19 voices total)
   - 4.0 ms control slices (250 Hz), max 6 sine tones per slice, sum(weight) <= 1.0
   - Zero-mean bipolar Gaussian transient impulse for kick / sub_kick / snare / rimshot / PVC mallet
   - Rolling 5.0-second (1250-slice) Issue #15 Thermal / Duty-Cycle Governor
@@ -71,7 +71,9 @@ PVC_VOICES = (
     "pvc_6",
 )
 
-VOICE_IDS = PERCUSSION_VOICES + PVC_VOICES
+BELL_VOICES = ("bell",)
+
+VOICE_IDS = PERCUSSION_VOICES + PVC_VOICES + BELL_VOICES
 VOICE_ID_SET = frozenset(VOICE_IDS)
 
 VOICE_DEFAULT_DUR_S: dict[str, float] = {
@@ -93,6 +95,7 @@ VOICE_DEFAULT_DUR_S: dict[str, float] = {
     "pvc_4": 0.190,
     "pvc_5": 0.190,
     "pvc_6": 0.190,
+    "bell": 0.320,
 }
 
 # Rudiment tap definitions: (offset_ms, velocity_multiplier, is_buzz_tail)
@@ -512,6 +515,16 @@ def synthesize_voice_slice(
             )
         if age < 0.006:
             gauss = v * 0.30
+
+    elif voice == "bell":
+        f0 = ev.hz if ev.hz is not None else 880.0
+        tones.append(((eid, 0), f0, v * 0.90 * math.exp(-age / 0.135)))
+        tones.append(((eid, 1), min(3950.0, 2.0 * f0), v * 0.38 * math.exp(-age / 0.065)))
+        tones.append(((eid, 2), min(3950.0, 2.756 * f0), v * 0.24 * math.exp(-age / 0.032)))
+        if age < 0.010:
+            tones.append(((eid, 3), min(3950.0, 4.0 * f0), v * 0.32 * math.exp(-age / 0.004)))
+        if age < 0.004:
+            gauss = v * 0.18
 
     return tones, gauss
 

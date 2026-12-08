@@ -41,8 +41,9 @@ struct PerformanceSnapshot {
     var thermalHardCap: Double = 0.55
     var thermalStatus: ThermalStatus = .cool
 
-    // Tuned PVC frequencies (6 tubes)
+    // Tuned PVC frequencies (6 tubes) & latest crystalline bell frequency
     var pvcHz: [Double] = PvcTuningConfig.defaultTubesHz
+    var lastBellHz: Double = 880.0
 
     // Per-voice last trigger time & velocity for glow decay
     var lastHitTime: [VoiceID: Double] = [:]
@@ -442,9 +443,24 @@ final class DrumTUI {
             }
         }
 
-        // RIGHT HALF (x=46..82, y=6..19): Blue Man Group 6-Pipe PVC Rack
+        // RIGHT HALF (x=46..82, y=6..19): Blue Man Group 6-Pipe PVC Rack + Tubular Bell
         cv.box(x: 46, y: 6, w: 37, h: 14, border: .blueMan, fill: .bg)
-        cv.text(48, 6, " BLUE MAN PVC PIPE RACK (6) ", fg: .cyan, bg: .bg, bold: true)
+        cv.text(48, 6, " PVC PIPES (6) + BELL ", fg: .cyan, bg: .bg, bold: true)
+
+        // Gleaming golden/ice BELL chime pad tucked in open sky above shorter pipes T4..T6
+        let bellAge = t - (s.lastHitTime[.bell] ?? -9.0)
+        let bellVel = s.lastHitVel[.bell] ?? 0.0
+        let bellGlow = bellAge >= 0 && bellAge < 0.32 ? max(0.0, 1.0 - bellAge / 0.32) * max(0.45, bellVel) : 0.0
+        let bellFill: RGB = bellGlow > 0.60
+            ? RGB.lerp(.amber, .white, (bellGlow - 0.60) / 0.40)
+            : RGB.lerp(.panel, .amber, bellGlow / 0.60)
+        let bellBorder: RGB = bellGlow > 0.20 ? .white : .amber
+        let bellFg: RGB = bellGlow > 0.35 ? .black : (bellGlow > 0.08 ? .white : .amber)
+        cv.box(x: 65, y: 7, w: 16, h: 3, border: bellBorder, fill: bellFill)
+        let bellText = bellGlow > 0.05
+            ? String(format: "★ BELL %4.0fHz", s.lastBellHz)
+            : "  ★  BELL   "
+        cv.text(66, 8, String(bellText.prefix(14)), fg: bellFg, bg: bellFill, bold: bellGlow > 0.15)
 
         let pvcVoices = VoiceID.pvcVoices
         let pipeHeights = [9, 8, 7, 6, 5, 4] // Low tube longest -> high tube shortest!

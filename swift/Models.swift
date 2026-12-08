@@ -25,7 +25,11 @@ enum VoiceID: String, Codable, CaseIterable {
     case pvc5 = "pvc_5"
     case pvc6 = "pvc_6"
 
+    // Crystalline tubular bell / carillon chime
+    case bell
+
     var isPVC: Bool { pvcIndex != nil }
+    var isBell: Bool { self == .bell }
 
     var pvcIndex: Int? {
         switch self {
@@ -59,6 +63,7 @@ enum VoiceID: String, Codable, CaseIterable {
         case .pvc4:      return "PVC4"
         case .pvc5:      return "PVC5"
         case .pvc6:      return "PVC6"
+        case .bell:      return "BELL"
         }
     }
 
@@ -69,6 +74,10 @@ enum VoiceID: String, Codable, CaseIterable {
 
     static var pvcVoices: [VoiceID] {
         [.pvc1, .pvc2, .pvc3, .pvc4, .pvc5, .pvc6]
+    }
+
+    static var bellVoices: [VoiceID] {
+        [.bell]
     }
 }
 

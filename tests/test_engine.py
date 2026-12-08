@@ -119,7 +119,8 @@ class TestSchemaAndManifest(unittest.TestCase):
             schema["properties"]["patterns"]["additionalProperties"]["properties"]["hits"]["items"]
             ["properties"]["voice"]["enum"]
         )
-        self.assertEqual(len(voice_enum), 18)
+        self.assertEqual(len(voice_enum), 19)
+        self.assertIn("bell", voice_enum)
         self.assertEqual(set(voice_enum), set(render_wav.VOICE_IDS))
         self.assertEqual(
             schema["properties"]["safety"]["properties"]["max_amp"]["maximum"], 0.85
@@ -136,13 +137,15 @@ class TestSchemaAndManifest(unittest.TestCase):
         self.assertEqual(len(profile["response_db"]), 32)
         self.assertEqual(len(profile["recommended_pvc_hz"]), 6)
 
-    def test_manifest_lists_all_seven_presets(self) -> None:
+    def test_manifest_lists_all_nine_presets(self) -> None:
         self.assertTrue(MANIFEST_PATH.is_file())
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         slugs = [p["slug"] for p in manifest["presets"]]
         self.assertEqual(
             slugs,
             [
+                "carol-of-the-bells",
+                "jingle-bells",
                 "wipe-out",
                 "seven-nation-army",
                 "around-the-world",
@@ -220,6 +223,28 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         for entry in self.manifest["presets"]:
             with self.subTest(slug=entry["slug"]):
                 self._assert_preset_healthy(entry["file"], float(entry["bpm"]))
+
+    def test_carol_of_the_bells_preset(self) -> None:
+        score = self._assert_preset_healthy(
+            "carol-of-the-bells.json", 120.0, require_choke=True, max_breakdown_ratio=0.50
+        )
+        self.assertEqual(score["timing"]["swing"], 0.0)
+        all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
+        bell_hits = [h for h in all_hits if h["voice"] == "bell"]
+        self.assertGreaterEqual(len(bell_hits), 100)
+        steps_mod8 = {round(h["step"] % 8.0, 2) for h in bell_hits}
+        self.assertTrue({0.0, 2.67, 4.0, 5.33}.issubset(steps_mod8))
+        self.assertTrue(any(h.get("hz") == 783.99 for h in bell_hits))
+
+    def test_jingle_bells_preset(self) -> None:
+        score = self._assert_preset_healthy(
+            "jingle-bells.json", 132.0, require_choke=True, max_breakdown_ratio=0.50
+        )
+        all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
+        bell_hits = [h for h in all_hits if h["voice"] == "bell"]
+        self.assertGreaterEqual(len(bell_hits), 45)
+        bell_hz = {round(float(h["hz"]), 2) for h in bell_hits if "hz" in h}
+        self.assertTrue({523.25, 587.33, 659.25, 698.46, 783.99}.issubset(bell_hz))
 
     def test_wipe_out_preset(self) -> None:
         score = self._assert_preset_healthy("wipe-out.json", 152.0, require_choke=True, max_breakdown_ratio=0.50)
@@ -579,12 +604,35 @@ class TestThermalGovernorChokeRudimentsAndGlass(unittest.TestCase):
         calibrated = render_wav.resolve_pvc_tubes(score, glass)
         self.assertEqual(calibrated, [round(x, 2) for x in glass["recommended_pvc_hz"]])
 
+    def test_bell_voice_synthesis_zero_pitch_bend(self) -> None:
+        # Verify exact zero-bend bell harmonics, attack shimmer (<10ms), Gaussian tap (<4ms), and 3950 Hz cap
+        ev = render_wav.ExpandedEvent(0, 0.0, 0.32, "bell", 0.85, 659.25, 1, 0)
+        t_attack, g_attack = render_wav.synthesize_voice_slice(ev, 0.002, 0, render_wav.DEFAULT_PVC_HZ)
+        t_sustain, g_sustain = render_wav.synthesize_voice_slice(ev, 0.080, 20, render_wav.DEFAULT_PVC_HZ)
+
+        self.assertEqual(len(t_attack), 4)
+        self.assertAlmostEqual(g_attack, 0.18 * 0.85, places=6)
+        self.assertEqual(len(t_sustain), 3)
+        self.assertEqual(g_sustain, 0.0)
+
+        # Fundamental and overtones MUST NOT pitch-bend between attack and sustain
+        self.assertAlmostEqual(t_attack[0][1], 659.25, places=4)
+        self.assertAlmostEqual(t_sustain[0][1], 659.25, places=4)
+        self.assertAlmostEqual(t_attack[1][1], 1318.50, places=4)
+        self.assertAlmostEqual(t_attack[2][1], 659.25 * 2.756, places=2)
+        self.assertAlmostEqual(t_attack[3][1], 2637.00, places=4)
+
+        # High bell (C6 = 1046.50 Hz) clamps 4x shimmer cleanly at 3950.0 Hz
+        ev_high = render_wav.ExpandedEvent(1, 0.0, 0.32, "bell", 0.90, 1046.50, 1, 0)
+        t_high, _ = render_wav.synthesize_voice_slice(ev_high, 0.0, 0, render_wav.DEFAULT_PVC_HZ)
+        self.assertLessEqual(max(hz for _, hz, _ in t_high), 3950.0)
+
 
 class TestWavSynthesisEndToEnd(unittest.TestCase):
     def test_render_all_manifest_presets_to_wav(self) -> None:
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         entries = manifest["presets"]
-        self.assertEqual(len(entries), 7)
+        self.assertEqual(len(entries), 9)
 
         env_dir = os.environ.get("TDS_RENDER_OUT_DIR")
         tmp_ctx = None if env_dir else tempfile.TemporaryDirectory(prefix="tds_renders_")

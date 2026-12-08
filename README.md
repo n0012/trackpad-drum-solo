@@ -64,8 +64,9 @@ Apple's private `MultitouchSupport.framework` accepts a `CFDictionary` containin
 - **Sweet spot:** ~500 Hz–2,000 Hz, peaking near 1 kHz, with sharp per-machine glass resonances and dead spots.
 - **Upper-band quantization:** Above ~1.6 kHz on Apple Silicon trackpads, the actuator driver quantizes pitch to discrete steps around `24000 / n` Hz (~7 distinct pitches in the top octave) — useless for delicate melody, totally fine for noisy hi-hats, snares, and crash shimmer.
 
-Instead of fighting that curve, `trackpad-drum-solo` builds a kit *for* it:
+Instead of fighting that curve, `trackpad-drum-solo` builds a 19-voice kit *for* it:
 - **6 pitched Blue Man Group PVC tubes (`pvc_1`..`pvc_6`)** synthesized as hollow cylindrical overtones (fundamental + `3×` odd harmonic + subtle mallet pitch drop and slap transient) right inside `260–1,450 Hz`. Run `calibrate` once (a 10-second, low-amp `0.35` stepped sweep across 32 frequencies captured via `AVAudioEngine` + Goertzel dB math) and the engine snaps your PVC scale toward your actual trackpad's resonant peaks and away from its dead spots.
+- **1 crystalline tubular `bell`** (zero pitch-bend fundamental + `2×` octave + `2.756×` bell partial + crisp `4×` chime strike, `320 ms` default) so melodies like *Carol of the Bells* and *Jingle Bells* ring dead-in-tune right in the glass's loudest `440–1,350 Hz` band.
 - **12 crisp percussion voices** designed for glass: a click-forward `kick` using `BaseWaveform` Gaussian punch + `1,850 Hz` attack click + `538 → 118 Hz` pitch dive, `snare` (`215 Hz` shell body + randomized `1.45–3.75 kHz` wire burst), `rimshot`, `cowbell`, `clap`, three tuned toms, `crash`, and choked `hat_closed` / `hat_open`.
 
 ### 2. Actuator burnout (`nospeaker` Issue #15) — why the thermal governor comes first
@@ -78,7 +79,7 @@ Short decaying drum transients have much lower duty cycle than continuous speech
 
 | Guardrail | Value | What it prevents |
 |---|---|---|
-| Control slice rate | `4.0 ms` (250 Hz), max `6` tones/slice | Matches verified driver floor (`>3.5 ms`); avoids command queue backlog |
+| Control slice rate | `4.0 ms` (250 Hz) built-in SPI; adaptive `16.0 ms`+ on external USB-C / Bluetooth Magic Trackpad (`--slice-ms 4..40`), max `6` tones/slice | Matches built-in driver floor (`>3.5 ms`), keeps USB-C/Bluetooth HID locked to wall-clock tempo, and prevents command queue backlog |
 | Per-slice tone sum | `sum(amp_i) <= 1.0` | Exceeding `1.0` stalls `MTActuationActuate` |
 | Master amplitude | Default `0.75`, hard clamp `<= 0.85` | Eliminates sustained `level = 1.0` coil saturation |
 | Rolling 5s thermal load | `mean(slice_level^2)` over 1,250 slices: warn `>= 0.35`, linear duck `0.45..0.55`, hard cool-gap clamp `> 0.55` until `< 0.50` | Stops dense climax rolls from overheating the coil |
@@ -95,7 +96,7 @@ The single biggest lesson from `reachy-beat-robots` was splitting measurement fr
 Here, deterministic code owns everything physical:
 - `calibrate` measures the trackpad glass via Goertzel DFT.
 - `tools/verify_score.py` validates the JSON schema, checks contiguous bar coverage, simulates every 4 ms slice, and rejects any score that violates thermal or duration budgets.
-- `tools/render_wav.py` (and Swift's `--render-wav`) implements the **exact same** 18-voice, 4 ms-slice, 6-sine, Gaussian-base, glass-EQ synthesis model offline into a 44.1 kHz 16-bit mono WAV.
+- `tools/render_wav.py` (and Swift's `--render-wav`) implements the **exact same** 19-voice, 4 ms-slice, 6-sine, Gaussian-base, glass-EQ synthesis model offline into a 44.1 kHz 16-bit mono WAV.
 
 That acoustic twin unlocks a **closed multimodal loop** with Antigravity (`agy`): Gemini composes a 4-act score → Python validates and renders it → a second Gemini call actually *listens* to the rendered WAV + thermal telemetry via `prompts/audio_critic.md` and scores pocket, PVC melodic hook, dynamic contrast, and thermal headroom → revises until approved. Zero trackpad wear while iterating.
 
@@ -106,6 +107,7 @@ That acoustic twin unlocks a **closed multimodal loop** with Antigravity (`agy`)
 - **Playing on a desk mat, soft wood pad, or your lap.** A neoprene desk pad eats half your volume and all your body resonance. Put the MacBook bare on a hard, hollow wooden desk and keep both hands completely off the chassis.
 - **Stacking 6 loud drums on the exact same 16th-note.** Because `sum(amp_i)` must normalize to `<= 1.0`, hitting kick + snare + crash + three PVC tubes simultaneously makes *every single voice quieter*. Linear drumming (one or two crisp voices per 16th-note slice, real ghost notes at `0.22–0.35`, breathing room in breakdowns) hits way louder on Force Touch glass than dense rock chords.
 - **Letting the LLM emit raw frequencies or millisecond timestamps.** It drifts, repeats stale rhythms, and ignores dead spots. Keep the score grid-locked in 16th-note steps with named voices and let the deterministic engine resolve swing, rudiments, glass retuning, and thermal ducking.
+- **Blindly blasting 250 Hz packets over Bluetooth HID.** A built-in MacBook trackpad sits on fast internal SPI (`4 ms` slices are trivial), but an external Magic Trackpad over Bluetooth (~66–90 Hz) or USB-C (~125 Hz) blocks `MTActuationActuate` for 8–15 ms per packet — turning a fixed-index loop at 152 BPM (*Wipe Out*) into 50 BPM slow motion. Locking the live loop to `mach_absolute_time()` wall clock with adaptive `1.20×` EWMA HID pacing (`--slice-ms`, defaulting to `16 ms` on `--external`), transient-snapped wakes, and sustained PVC/bell stretching (`<= 26 ms`) keeps external trackpads dead on tempo without losing 4 ms-slot thermal accuracy.
 
 ---
 
@@ -121,12 +123,14 @@ That acoustic twin unlocks a **closed multimodal loop** with Antigravity (`agy`)
 
 ---
 
-## Included presets & 18-voice kit
+## Included presets & 19-voice kit
 
-Seven presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./trackpad-drum-solo list` to browse them) — four instantly recognizable classics re-imagined for Force Touch glass plus three original drummer-written showcases:
+Nine presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./trackpad-drum-solo list` to browse them) — two public-domain holiday glass-bell showcases, four instantly recognizable classics re-imagined for Force Touch glass, and three original drummer-written pieces:
 
 | Slug (`play <slug>`) | File | Tempo & Length | Vibe |
 |---|---|---|---|
+| `carol-of-the-bells` *(holiday · public domain)* | `presets/carol-of-the-bells.json` | 120 BPM · ~42s | Blue Man Group × TSO glass bells (`Bb4–A4–Bb4–G4` ostinato) + descending PVC bass + pounding tom rock build |
+| `jingle-bells` *(holiday · public domain)* | `presets/jingle-bells.json` | 132 BPM · ~38s | Crystalline `523–880 Hz` sleigh bells + Blue Man Group funky PVC bass & drum groove |
 | `wipe-out` | `presets/wipe-out.json` | 152 BPM · ~45s | Surfaris-inspired midrange tom/snare solo cadence + C-blues PVC surf riff, breakdown cooldown, and 16th-note finale |
 | `seven-nation-army` | `presets/seven-nation-army.json` | 124 BPM · ~48s | Blue Man Group PVC-pipe stadium riff + four-on-the-floor build, hushed solo PVC breakdown, and octave-bright climax |
 | `around-the-world` | `presets/around-the-world.json` | 123 BPM · ~45s | Direct sequel to `reachy-beat-robots`: funky Am→C→Em→D PVC bass & staccato hook + four-on-the-floor kick and choked house hats |
@@ -135,9 +139,10 @@ Seven presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./tr
 | `electro-robot-pocket` | `presets/electro-robot-pocket.json` | 120 BPM · ~42s | Kraftwerk / Daft Punk `reachy-beat-robots` homage: locked four-on-the-floor, cowbell + PVC robot arpeggio, breakdown drop, beat-1 hook accents |
 | `rudiment-showcase` | `presets/rudiment-showcase.json` | 132 BPM · ~45s | Snare & tom rudiment showcase: flams, drags, paradiddles, ghost-note pocket (`0.22–0.35`), breakdown, 32nd-note finale |
 
-**The 18 voices (`./trackpad-drum-solo voices`):**
+**The 19 voices (`./trackpad-drum-solo voices`):**
 - **12 Percussion:** `kick`, `sub_kick`, `snare`, `rimshot`, `hat_closed`, `hat_open`, `crash`, `clap`, `tom_high`, `tom_mid`, `tom_floor`, `cowbell` (`hat_closed` immediately chokes ringing `hat_open`)
 - **6 Pitched PVC Tubes:** `pvc_1`..`pvc_6` (default D-minor pentatonic `[293.66, 349.23, 392.00, 440.00, 523.25, 587.33]` Hz; auto-snapped to resonant peaks when `--glass` is passed)
+- **1 Crystalline Tubular Bell:** `bell` (zero pitch-bend carillon chime — fundamental + `2×`, `2.756×`, and attack `4×` partials, `320 ms` default — built for dead-in-tune holiday & melodic leads across `260–1,568 Hz`)
 - **5 Rudiments:** `single`, `flam` (`-18 ms`), `drag` (`-36/-18 ms`), `double` (`+32 ms`), `buzz` (4 decaying taps @ `20 ms`, thermally throttled)
 
 ---
@@ -181,6 +186,8 @@ Set your MacBook bare on a hard wooden desk, keep your hands off it, and run:
 
 ```bash
 # Quick short-slug runs on an external Magic Trackpad 2+ (drop --external for built-in MBP trackpad)
+./trackpad-drum-solo play carol-of-the-bells --external
+./trackpad-drum-solo play jingle-bells --external
 ./trackpad-drum-solo play wipe-out --external
 ./trackpad-drum-solo play seven-nation-army --external
 ./trackpad-drum-solo play around-the-world --external
@@ -205,7 +212,8 @@ Set your MacBook bare on a hard wooden desk, keep your hands off it, and run:
 | `--glass <path>` | `presets/default_glass_profile.json` | Load your calibrated `glass_profile.json` to retune `pvc_1..pvc_6` toward resonant peaks |
 | `--preview` | off | Play the CoreAudio speaker/headphone acoustic twin (zero haptic actuation) |
 | `--render-wav <out.wav>` | off | Render offline 44.1 kHz 16-bit mono WAV (zero haptic actuation) |
-| `--external` | off | Target an external Magic Trackpad 2+ instead of the built-in trackpad |
+| `--external` | off | Target an external Magic Trackpad 2+ instead of the built-in trackpad (auto-switches HID pacing to adaptive `16 ms`+ for USB-C & Bluetooth) |
+| `--slice-ms <float>` | `4.0` built-in / `16.0` external | Override base HID slice floor (`4.0–40.0` ms); live playback adapts dynamically via `1.20×` EWMA HID latency and reports `hid latency` in the run summary |
 | `--max-amp <float>` | `0.75` | Master amplitude ceiling (hard-clamped `<= 0.85`) |
 | `--slate <seconds>` | `0` | Countdown timer before start (e.g. `--slate 5` to step back for camera) |
 | `--sync-clap` | off | Crisp single rimshot + TUI flash at `t=0` post-slate for `ffmpeg` A/V alignment |

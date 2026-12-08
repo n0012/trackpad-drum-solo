@@ -6,14 +6,14 @@ import Foundation
 func printUsage() {
     print("""
     trackpad-drum-solo — Blue Man Group-inspired Force Touch Haptic Drum & PVC-Pipe Kit
-    Mute your Mac. Your trackpad plays a 12-piece drum kit + 6 pitched PVC tubes.
+    Mute your Mac. Your trackpad plays 12 percussion voices + 6 PVC tubes + a crystalline bell.
 
     USAGE:
       trackpad-drum-solo play <slug|score.json> [options]
       trackpad-drum-solo list                           List all built-in presets from presets/_manifest.json
       trackpad-drum-solo demo [options]                 Shortcut for presets/blue-man-glass.json
       trackpad-drum-solo calibrate [options]            10s gentle glass resonance calibration
-      trackpad-drum-solo voices [--glass <path>]        List all 12 percussion + 6 PVC tube specs
+      trackpad-drum-solo voices [--glass <path>]        List all 19 voice specs (12 drums + 6 PVC + bell)
 
     PLAY / DEMO OPTIONS:
       --glass <path>        Glass resonance profile JSON (defaults to glass_profile.json / presets/default_glass_profile.json)
@@ -62,7 +62,7 @@ func printVoices(glassPath: String?) {
         s.padding(toLength: w, withPad: " ", startingAt: 0)
     }
     print("")
-    print("  TRACKPAD DRUM SOLO — 18 VOICES (12 PERCUSSION + 6 BLUE MAN PVC TUBES)")
+    print("  TRACKPAD DRUM SOLO — 19 VOICES (12 PERCUSSION + 6 BLUE MAN PVC TUBES + 1 CRYSTALLINE BELL)")
     print("  Glass profile: \(source) (\(profile.deviceModel))")
     print("  ------------------------------------------------------------------------")
     print("  \(pad("VOICE", 12)) \(pad("TYPE", 11)) \(pad("DUR", 6))  \(pad("SPECTRUM", 28))  NOTES")

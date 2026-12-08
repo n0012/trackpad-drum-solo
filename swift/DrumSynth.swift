@@ -50,6 +50,8 @@ func defaultDurationMs(for voice: VoiceID) -> Double {
     case .cowbell:   return 145.0
     case .pvc1, .pvc2, .pvc3, .pvc4, .pvc5, .pvc6:
         return 190.0
+    case .bell:
+        return 320.0
     }
 }
 
@@ -78,6 +80,13 @@ func voiceCatalog(pvcHz: [Double] = PvcTuningConfig.defaultTubesHz) -> [VoiceSpe
             description: "Blue Man Group pitched PVC tube #\(idx + 1) w/ odd-harmonic 3x overtone & mallet pop"
         ))
     }
+    specs.append(VoiceSpec(
+        id: .bell,
+        category: "bell",
+        defaultDurationMs: 320,
+        pitchSummary: "260–1568 Hz (+2x, 2.76x)",
+        description: "Crystalline tubular bell / carillon chime (zero pitch-bend)"
+    ))
     return specs
 }
 
@@ -346,6 +355,18 @@ func evaluateVoice(
         }
         if age < 0.006 {
             outGauss = max(outGauss, 0.30 * v)
+        }
+
+    case .bell:
+        let f0 = hit.hzOverride ?? 880.0
+        outTones.append(ToneComponent(hz: f0, amp: v * 0.90 * exp(-age / 0.135)))
+        outTones.append(ToneComponent(hz: min(3950.0, 2.0 * f0), amp: v * 0.38 * exp(-age / 0.065)))
+        outTones.append(ToneComponent(hz: min(3950.0, 2.756 * f0), amp: v * 0.24 * exp(-age / 0.032)))
+        if age < 0.010 {
+            outTones.append(ToneComponent(hz: min(3950.0, 4.0 * f0), amp: v * 0.32 * exp(-age / 0.004)))
+        }
+        if age < 0.004 {
+            outGauss = max(outGauss, 0.18 * v)
         }
     }
 }
@@ -1156,6 +1177,9 @@ func updatePerformanceUI(
         for hit in triggered {
             s.lastHitTime[hit.voice] = nowWall
             s.lastHitVel[hit.voice] = hit.vel
+            if hit.voice == .bell {
+                s.lastBellHz = hit.hzOverride ?? 880.0
+            }
         }
     }
 }
