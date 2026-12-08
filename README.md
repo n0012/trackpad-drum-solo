@@ -17,7 +17,7 @@
 
 Because I'm a drummer (Roland TD-17 V-drums MIDI-modded into Rock Band at home) who saw Cody Collier's [`nospeaker`](https://github.com/os6/nospeaker) make a MacBook trackpad sing on LinkedIn, and my immediate thought was: *cool — now where's the pocket?*
 
-The Force Touch Taptic Engine isn't a speaker. It's a linear resonant actuator bolted under a sheet of glass, and it has strong opinions about physics: barely audible below 150 Hz, loudest between 500 Hz and 2 kHz, quantized above ~1.6 kHz, and riddled with model-specific dead spots. Trying to fake a 50 Hz arena kick drum on that hardware sounds like an angry mosquito.
+The Force Touch Taptic Engine isn't a speaker. It's a linear resonant actuator bolted under a sheet of glass, and it has strong opinions about physics: barely audible below 150 Hz, loudest between 500 Hz and 2 kHz, quantized above ~1.6 kHz, and riddled with model-specific dead spots. Trying to fake a 50 Hz arena kick drum on that hardware mostly produces a faint buzz.
 
 Lean into the 260 Hz–1.45 kHz sweet spot instead, tune six resonant overtone tubes to your own trackpad's measured acoustic peaks, and layer tight linear percussion on top — and you accidentally invent a **Blue Man Group PVC-pipe kit** inside your laptop.
 
@@ -86,7 +86,7 @@ Short decaying drum transients have much lower duty cycle than continuous speech
 | Master amplitude | Default `0.75`, hard clamp `<= 0.85` | Eliminates sustained `level = 1.0` coil saturation |
 | Rolling 5s thermal load | `mean(slice_level^2)` over 1,250 slices: warn `>= 0.35`, linear duck `0.45..0.55`, hard cool-gap clamp `> 0.55` until `< 0.50` | Stops dense climax rolls from overheating the coil |
 | Buzz-roll throttle | Automatic thinning above `0.42` rolling load | Prevents 32nd-note/buzz fills from spiking duty cycle |
-| Score structure rules | Hard cap `<= 75s` (default `60s`), single `energy: 5` climax, mandatory `breakdown` cooldown (`energy <= 2`) on solos `>= 16` bars | Gives both the listener's ear and the Taptic Engine a breather |
+| Score structure rules | Hard musical cap `<= 60s` (`75s` schema ceiling with voice intro), single `energy: 5` climax, mandatory `breakdown` cooldown (`energy <= 2`) on solos `>= 16` bars | Gives both the listener's ear and the Taptic Engine a breather |
 | Clean teardown | `SIGINT` / `SIGTERM` handler calls `MTActuatorClose` + restores terminal | Never leaves the HID actuator stranded open |
 
 > **Tip:** Prototype new scores with `--preview` (speakers), `--render-wav` (offline file), or `--external` (a replaceable Magic Trackpad 2+) before running hot takes on a laptop's built-in trackpad.
@@ -100,9 +100,9 @@ Here, deterministic code owns everything physical:
 - `tools/verify_score.py` validates the JSON schema, checks contiguous bar coverage, simulates every 4 ms slice, and rejects any score that violates thermal or duration budgets.
 - `tools/render_wav.py` (and Swift's `--render-wav`) implements the **exact same** 19-voice, 4 ms-slice, 6-sine, Gaussian-base, glass-EQ synthesis model offline into a 44.1 kHz 16-bit mono WAV.
 
-That acoustic twin unlocks a **closed multimodal loop** with Antigravity (`agy`): Gemini composes a 4-act score → Python validates and renders it → a second Gemini call actually *listens* to the rendered WAV + thermal telemetry via `prompts/audio_critic.md` and scores pocket, PVC melodic hook, dynamic contrast, and thermal headroom → revises until approved. Zero trackpad wear while iterating.
+That acoustic twin enables a **closed multimodal loop** with Antigravity (`agy`) powered by **Gemini 4 Neon**: `gemini-4-neon-high` (deep `HIGH` thinking) composes a 4-act score → Python validates and renders it → a separate `gemini-4-neon-medium` (`MEDIUM` thinking) call listens directly to the rendered WAV + thermal telemetry via `prompts/audio_critic.md` and scores pocket, PVC/bell melodic hook, dynamic contrast, and thermal headroom → revises until approved. Zero trackpad wear while iterating.
 
-**Measured live run (`./examples/run-via-agy.sh`):** `gemini-3.1-pro-high` composed a `48.4s` original Blue Man Group solo in `112.0s`, cleared `tools/verify_score.py` on Round 1 (`0` hard clamps, `0.1315` peak 5s thermal load vs. `0.55` cap), and `gemini-3.7-flash-high` listened directly to the rendered WAV and passed it at **`8.8/10`** in `35.9s` (`148.7s` end-to-end).
+> *[INSERT: live Gemini 4 Neon run timing, thermal peak, and critic score from `./examples/run-via-agy.sh`]*
 
 ### 4. Things that sound like they'd help and don't
 
@@ -122,14 +122,14 @@ That acoustic twin unlocks a **closed multimodal loop** with Antigravity (`agy`)
 | Haptic engine, TUI & calibrator | Swift 5.7+ (`swift/*.swift`), zero third-party deps — `MultitouchSupport.framework`, `AVFoundation`, `CoreAudio`, `IOKit`, `Darwin` (`mach_absolute_time`) |
 | Validator & acoustic twin | Python 3.11+ stdlib only (`tools/verify_score.py`, `tools/render_wav.py`) |
 | Score contract | JSON Schema (`schema/solo.schema.json`) |
-| AI Drum Director + Audio Critic | Antigravity CLI (`agy`) driving Gemini (`tools/agy_director.py`, `prompts/drum_director.md`, `prompts/audio_critic.md`) |
+| AI Drum Director + Audio Critic | Antigravity CLI (`agy`) driving Gemini 4 Neon (`gemini-4-neon-high` / `gemini-4-neon-medium`, `tools/agy_director.py`, `prompts/drum_director.md`, `prompts/audio_critic.md`) |
 | Recording post-production | `ffmpeg` (`scripts/mux_recording.sh`) → 16:9 MP4, 9:16 vertical Short, README GIF |
 
 ---
 
 ## Included presets & 19-voice kit
 
-Nine presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./trackpad-drum-solo list` to browse them) — two public-domain holiday glass-bell showcases, four instantly recognizable classics re-imagined for Force Touch glass, and three original drummer-written pieces:
+Nine presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./trackpad-drum-solo list` to browse them) — two public-domain holiday glass-bell showcases, four familiar classics arranged for Force Touch glass, and three original drummer-written pieces:
 
 | Slug (`play <slug>`) | File | Tempo & Length | Vibe |
 |---|---|---|---|
@@ -138,8 +138,8 @@ Nine presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./tra
 | `wipe-out` | `presets/wipe-out.json` | 152 BPM · ~45s | Surfaris-inspired midrange tom/snare solo cadence + C-blues PVC surf riff, breakdown cooldown, and 16th-note finale |
 | `seven-nation-army` | `presets/seven-nation-army.json` | 124 BPM · ~48s | Blue Man Group PVC-pipe stadium riff + four-on-the-floor build, hushed solo PVC breakdown, and octave-bright climax |
 | `around-the-world` | `presets/around-the-world.json` | 123 BPM · ~45s | Direct sequel to `reachy-beat-robots`: funky Am→C→Em→D PVC bass & staccato hook + four-on-the-floor kick and choked house hats |
-| `we-will-rock-you` | `presets/we-will-rock-you.json` | 82 BPM · ~48s | Booming stomp-stomp-clap on a bare wooden desk + PVC chorus hook and soaring guitar-solo climax |
-| `blue-man-glass` *(hero / `demo`)* | `presets/blue-man-glass.json` | 124 BPM · ~48s | 4-act Blue Man Group PVC-pipe + linear funk solo: Pipe Check & Pocket → PVC Call & Response → Breakdown Cooldown → Linear Rudiment & Pipe Climax + sharp crash choke |
+| `we-will-rock-you` | `presets/we-will-rock-you.json` | 82 BPM · ~48s | Heavy stomp-stomp-clap on a bare wooden desk + PVC chorus hook and bright PVC guitar-solo climax |
+| `blue-man-glass` *(default / `demo`)* | `presets/blue-man-glass.json` | 124 BPM · ~48s | 4-act Blue Man Group PVC-pipe + linear funk solo: Pipe Check & Pocket → PVC Call & Response → Breakdown Cooldown → Linear Rudiment & Pipe Climax + sharp crash choke |
 | `electro-robot-pocket` | `presets/electro-robot-pocket.json` | 120 BPM · ~42s | Kraftwerk / Daft Punk `reachy-beat-robots` homage: locked four-on-the-floor, cowbell + PVC robot arpeggio, breakdown drop, beat-1 hook accents |
 | `rudiment-showcase` | `presets/rudiment-showcase.json` | 132 BPM · ~45s | Snare & tom rudiment showcase: flams, drags, paradiddles, ghost-note pocket (`0.22–0.35`), breakdown, 32nd-note finale |
 
@@ -197,7 +197,7 @@ Set your MacBook bare on a hard wooden desk, keep your hands off it, and run:
 ./trackpad-drum-solo play around-the-world --external
 ./trackpad-drum-solo play we-will-rock-you --external
 
-# Quick hero demo using your calibrated glass profile
+# Default demo using your calibrated glass profile
 ./trackpad-drum-solo demo --glass glass_profile.json --require-muted
 
 # Full single-take recording mode (5s camera slate + sync clap + muted gate)
@@ -237,7 +237,7 @@ python3 -m unittest discover -s tests -v
 
 ## Driving it with Antigravity (`agy`)
 
-Want Gemini to compose a brand-new solo tuned to your glass, verify the thermal budget, listen to the WAV twin, and iterate on its own groove? Run the turnkey wrapper:
+Want Gemini to compose a new solo tuned to your glass, verify the thermal budget, listen to the WAV twin, and iterate on its own groove? Run the wrapper script:
 
 ```bash
 # Default Blue Man Group PVC + linear funk prompt (2 critique rounds)
@@ -250,7 +250,7 @@ Want Gemini to compose a brand-new solo tuned to your glass, verify the thermal 
 python3 tools/agy_director.py --dry-run
 ```
 
-Under the hood, `examples/run-via-agy.sh` checks for `glass_profile.json` (falling back to `presets/default_glass_profile.json`), invokes `tools/agy_director.py`, drives `agy -p` with `prompts/drum_director.md` and `prompts/audio_critic.md`, loops until the validator and multimodal audio critic both pass, and prints the exact `./trackpad-drum-solo play ...` command to preview or perform it live.
+Under the hood, `examples/run-via-agy.sh` checks for `glass_profile.json` (falling back to `presets/default_glass_profile.json`), invokes `tools/agy_director.py`, and drives **Gemini 4 Neon** via `agy -p` — using `gemini-4-neon-high` (`HIGH` thinking) with `prompts/drum_director.md` for composition and `gemini-4-neon-medium` (`MEDIUM` thinking) with `prompts/audio_critic.md` for fast multimodal WAV critique — looping until the validator and audio critic both pass, then printing the exact `./trackpad-drum-solo play ...` command to preview or perform live.
 
 > **Headless `agy` note:** Ensure `agy` is installed (`~/.local/bin/agy` or on `PATH`) and configured to read your workspace directory before headless `-p` runs. Never pipe files over stdin — `agy_director.py` passes absolute paths directly.
 

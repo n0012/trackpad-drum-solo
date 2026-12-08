@@ -5,10 +5,10 @@
 # Drives `tools/agy_director.py` headlessly:
 #   1. Checks for a calibrated `glass_profile.json` (or optionally runs calibration
 #      on macOS, else falls back to `presets/default_glass_profile.json`).
-#   2. Composes a Force Touch drum & PVC-pipe solo via `agy -p` (`gemini-3.1-pro-high`).
+#   2. Composes a Force Touch drum & PVC-pipe solo via `agy -p` (`gemini-4-neon-high`).
 #   3. Verifies schema + 5-second rolling thermal safety via `tools/verify_score.py`.
 #   4. Renders a 44.1 kHz acoustic twin WAV (`--render-wav` / `tools/render_wav.py`).
-#   5. Runs multimodal audio critique via `agy -p` (`gemini-3.7-flash-high`) and
+#   5. Runs multimodal audio critique via `agy -p` (`gemini-4-neon-medium`) and
 #      iterates up to ROUNDS times until approved.
 #   6. Prints the exact commands to audition over speakers or perform live muted.
 #
@@ -35,8 +35,8 @@
 #   OUT_NAME=trackpad-solo                 # output file prefix
 #   ROUNDS=2                               # max compose -> render -> critique rounds
 #   MAX_AMP=0.75                           # master amp cap (hard clamped <= 0.85)
-#   COMPOSER_MODEL=gemini-3.1-pro-high     # named agy model ID (effort baked in)
-#   CRITIC_MODEL=gemini-3.7-flash-high     # named agy model ID for WAV critique
+#   COMPOSER_MODEL=gemini-4-neon-high      # named agy model ID (effort baked in)
+#   CRITIC_MODEL=gemini-4-neon-medium      # named agy model ID for WAV critique
 #   CALIBRATE=1                            # run 10s gentle calibration if glass profile missing
 #   EXTERNAL=1                             # pass --external to calibrate & live play suggestions
 #   DRY_RUN=1                              # run locally without live agy calls
@@ -51,8 +51,8 @@ WORKDIR="${WORKDIR:-$REPO_ROOT/renders}"
 OUT_NAME="${OUT_NAME:-trackpad-solo}"
 ROUNDS="${ROUNDS:-2}"
 MAX_AMP="${MAX_AMP:-0.75}"
-COMPOSER_MODEL="${COMPOSER_MODEL:-gemini-3.1-pro-high}"
-CRITIC_MODEL="${CRITIC_MODEL:-gemini-3.7-flash-high}"
+COMPOSER_MODEL="${COMPOSER_MODEL:-gemini-4-neon-high}"
+CRITIC_MODEL="${CRITIC_MODEL:-gemini-4-neon-medium}"
 GLASS_PROFILE="${GLASS_PROFILE:-$REPO_ROOT/glass_profile.json}"
 CALIBRATE="${CALIBRATE:-0}"
 EXTERNAL="${EXTERNAL:-0}"

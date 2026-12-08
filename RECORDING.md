@@ -1,6 +1,6 @@
 # Field Recording Runbook (External USB-C Magic Trackpad & MacBook Pro)
 
-A practical checklist for building, tuning, performing, and filming a single-take Force Touch trackpad drum & glass-bell performance — with airtight visual proof that speakers are muted and zero risk of cooking the actuator.
+A practical checklist for building, tuning, performing, and filming a single-take Force Touch trackpad drum & glass-bell performance, with clear visual proof that speakers are muted and thermal caps intact.
 
 > **Hardware note:** Live hardware testing so far was validated on an **Apple Silicon Mac with a USB-C connected external Magic Trackpad (`--external`)** sitting bare on a wooden desk. Built-in MacBook Pro Force Touch support (`4 ms` SPI) and `calibrate` compile into the same binary and are ready to run on any Force Touch MacBook.
 
@@ -17,7 +17,7 @@ Run on macOS (Swift 5.7+ / Xcode Command Line Tools):
 ./trackpad-drum-solo play carol-of-the-bells --preview
 ```
 
-`--preview` plays the exact 19-voice, 4 ms / 6-sine acoustic twin through your speakers or headphones without touching the Taptic Engine. Use it (or `--render-wav renders/preview.wav`) whenever you're auditioning presets or dialing in an AGY-composed score.
+`--preview` plays the exact 19-voice, 4 ms / 6-sine acoustic twin through your speakers or headphones without touching the Taptic Engine. Use it (or `--render-wav renders/preview.wav`) whenever you're auditioning presets or dialing in a Gemini 4 Neon (`gemini-4-neon-high` / `gemini-4-neon-medium`) score generated via `./examples/run-via-agy.sh`.
 
 Optional: verify any custom JSON score before live hardware playback:
 
@@ -71,13 +71,13 @@ Anyone watching a video of a muted Apple trackpad playing *Carol of the Bells* o
 ### Single-take camera shot
 Shoot **one continuous uncut take** (4K 16:9 landscape with a little breathing room around the trackpad + screen center so `scripts/mux_recording.sh` can also crop a clean 9:16 vertical Short):
 
-1. **Maximize your Terminal window** on the display behind/beside the trackpad and bump font size so the 24-bit ANSI drum pads, 6 PVC tubes, gleaming `★ BELL` chime indicator, thermal meter, and green **`SPEAKERS MUTED`** badge stay legible on mobile.
+1. **Maximize your Terminal window** on the display behind/beside the trackpad and bump font size so the 24-bit ANSI drum pads, 6 PVC tubes, `★ BELL` chime indicator, thermal meter, and green **`SPEAKERS MUTED`** badge stay legible on mobile.
 2. **Keep the trackpad clearly in frame** (with the USB-C cable visible if using `--external`) so viewers see both hands stay completely off the glass for the entire performance.
 3. **Show mute proof on camera:** tap macOS Mute (or open the menu bar volume slider) at the start of the take so the muted speaker HUD appears right before the countdown hits zero.
 
 ---
 
-## 5. Roll the live take (Holiday Bells & Drum Solo Hero Commands)
+## 5. Roll the live take (Holiday Bells & Drum Solo Commands)
 
 1. Mute macOS speakers (press Mute, or run `osascript -e 'set volume with output muted'`).
 2. Start camera + external audio recorder.
@@ -86,7 +86,7 @@ Shoot **one continuous uncut take** (4K 16:9 landscape with a little breathing r
 ### Path A — External USB-C Magic Trackpad (`--external`, tested live)
 
 ```bash
-# Holiday Glass Bells hero takes (100% public domain — instant 2-second recognition!)
+# Holiday Glass Bells takes (100% public domain — recognizable in two seconds)
 ./trackpad-drum-solo play carol-of-the-bells --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 ./trackpad-drum-solo play jingle-bells       --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 

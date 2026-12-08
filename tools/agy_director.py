@@ -38,8 +38,8 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-DEFAULT_COMPOSER_MODEL = "gemini-3.1-pro-high"
-DEFAULT_CRITIC_MODEL = "gemini-3.7-flash-high"
+DEFAULT_COMPOSER_MODEL = "gemini-4-neon-high"
+DEFAULT_CRITIC_MODEL = "gemini-4-neon-medium"
 DEFAULT_ROUNDS = 2
 DEFAULT_MAX_FIX_RETRIES = 2
 DEFAULT_MAX_AMP = 0.75
