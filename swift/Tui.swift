@@ -433,8 +433,8 @@ final class DrumTUI {
                 let vel = s.lastHitVel[voice] ?? 0.0
                 let glow = age >= 0 && age < 0.22 ? max(0.0, (1.0 - age / 0.22)) * max(0.35, vel) : 0.0
                 let fillColor = RGB.lerp(.panel, baseColor, glow * 0.92)
-                let borderColor = glow > 0.15 ? .white : .border
-                let labelColor = glow > 0.45 ? .black : (glow > 0.1 ? .white : .dim)
+                let borderColor: RGB = glow > 0.15 ? .white : .border
+                let labelColor: RGB = glow > 0.45 ? .black : (glow > 0.1 ? .white : .dim)
 
                 cv.box(x: px, y: py, w: 9, h: 3, border: borderColor, fill: fillColor)
                 let lbl = voice.shortLabel
@@ -459,7 +459,7 @@ final class DrumTUI {
             let h = pipeHeights[i]
             let topY = floorY - h
             let pipeColor = RGB.lerp(RGB(r: 18, g: 48, b: 92), .cyan, glow)
-            let capColor = glow > 0.25 ? .white : .blueMan
+            let capColor: RGB = glow > 0.25 ? .white : .blueMan
 
             // Top rim of PVC pipe (where mallet hits!)
             cv.text(pipeX, topY, "╔══╗", fg: capColor, bg: .bg, bold: glow > 0.15)
