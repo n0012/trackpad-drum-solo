@@ -428,6 +428,75 @@ struct GlassProfile: Codable {
     }
 }
 
+// MARK: - Preset Library Manifest (presets/_manifest.json)
+
+struct PresetManifestEntry: Decodable {
+    let slug: String
+    let file: String
+    let title: String?
+    let bpm: Double?
+    let style: String?
+    let description: String?
+    let totalBars: Int?
+    let approxDurationSeconds: Double?
+    let featured: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case slug, file, title, bpm, style, description, featured
+        case totalBars = "total_bars"
+        case approxDurationSeconds = "approx_duration_seconds"
+    }
+
+    var repoRelativeFile: String {
+        file.hasPrefix("presets/") ? file : "presets/\(file)"
+    }
+}
+
+struct PresetManifest: Decodable {
+    let schemaVersion: String?
+    let defaultGlassProfile: String?
+    let defaultDemoSlug: String?
+    let presets: [PresetManifestEntry]
+
+    enum CodingKeys: String, CodingKey {
+        case presets
+        case schemaVersion = "schema_version"
+        case defaultGlassProfile = "default_glass_profile"
+        case defaultDemoSlug = "default_demo_slug"
+    }
+}
+
+func loadPresetManifest() -> PresetManifest? {
+    let path = resolveRepoRelativePath("presets/_manifest.json")
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else { return nil }
+    return try? JSONDecoder().decode(PresetManifest.self, from: data)
+}
+
+/// Resolves either a direct score JSON path OR a short preset slug (e.g. `wipe-out`,
+/// `seven-nation-army`) via `presets/_manifest.json` and `presets/<slug>.json`.
+func resolveScorePath(_ input: String) -> String {
+    let fm = FileManager.default
+    if fm.fileExists(atPath: input) { return input }
+
+    let repoRel = resolveRepoRelativePath(input)
+    if fm.fileExists(atPath: repoRel) { return repoRel }
+
+    let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    let slug = trimmed.hasSuffix(".json") ? String(trimmed.dropLast(5)) : trimmed
+    let slugLower = slug.lowercased()
+
+    if let manifest = loadPresetManifest(),
+       let match = manifest.presets.first(where: { $0.slug.lowercased() == slugLower }) {
+        let candidate = resolveRepoRelativePath(match.repoRelativeFile)
+        if fm.fileExists(atPath: candidate) { return candidate }
+    }
+
+    let directPreset = resolveRepoRelativePath("presets/\(slug).json")
+    if fm.fileExists(atPath: directPreset) { return directPreset }
+
+    return input
+}
+
 // MARK: - Loading & Lightweight Validation
 
 enum ScoreLoadError: LocalizedError {

@@ -123,13 +123,17 @@ That acoustic twin unlocks a **closed multimodal loop** with Antigravity (`agy`)
 
 ## Included presets & 18-voice kit
 
-Three drummer-written presets ship in `presets/` (indexed in `presets/_manifest.json`):
+Seven presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./trackpad-drum-solo list` to browse them) — four instantly recognizable classics re-imagined for Force Touch glass plus three original drummer-written showcases:
 
-| Preset | Tempo & Length | Vibe |
-|---|---|---|
-| `presets/blue-man-glass.json` *(hero / `demo`)* | 124 BPM · ~50s | 4-act Blue Man Group PVC-pipe + linear funk solo: Pipe Check & Pocket → PVC Call & Response → Breakdown Cooldown → Linear Rudiment & Pipe Climax + sharp crash choke |
-| `presets/electro-robot-pocket.json` | 120 BPM · ~42s | Kraftwerk / Daft Punk `reachy-beat-robots` homage: locked four-on-the-floor, cowbell + PVC robot arpeggio, breakdown drop, beat-1 hook accents |
-| `presets/rudiment-showcase.json` | 132 BPM · ~45s | *Wipe Out* / *Caravan*-inspired snare & tom showcase: flams, drags, paradiddles, ghost-note pocket (`0.22–0.35`), breakdown, 32nd-note finale |
+| Slug (`play <slug>`) | File | Tempo & Length | Vibe |
+|---|---|---|---|
+| `wipe-out` | `presets/wipe-out.json` | 152 BPM · ~45s | Surfaris-inspired midrange tom/snare solo cadence + C-blues PVC surf riff, breakdown cooldown, and 16th-note finale |
+| `seven-nation-army` | `presets/seven-nation-army.json` | 124 BPM · ~48s | Blue Man Group PVC-pipe stadium riff + four-on-the-floor build, hushed solo PVC breakdown, and octave-bright climax |
+| `around-the-world` | `presets/around-the-world.json` | 123 BPM · ~45s | Direct sequel to `reachy-beat-robots`: funky Am→C→Em→D PVC bass & staccato hook + four-on-the-floor kick and choked house hats |
+| `we-will-rock-you` | `presets/we-will-rock-you.json` | 82 BPM · ~48s | Booming stomp-stomp-clap on a bare wooden desk + PVC chorus hook and soaring guitar-solo climax |
+| `blue-man-glass` *(hero / `demo`)* | `presets/blue-man-glass.json` | 124 BPM · ~48s | 4-act Blue Man Group PVC-pipe + linear funk solo: Pipe Check & Pocket → PVC Call & Response → Breakdown Cooldown → Linear Rudiment & Pipe Climax + sharp crash choke |
+| `electro-robot-pocket` | `presets/electro-robot-pocket.json` | 120 BPM · ~42s | Kraftwerk / Daft Punk `reachy-beat-robots` homage: locked four-on-the-floor, cowbell + PVC robot arpeggio, breakdown drop, beat-1 hook accents |
+| `rudiment-showcase` | `presets/rudiment-showcase.json` | 132 BPM · ~45s | Snare & tom rudiment showcase: flams, drags, paradiddles, ghost-note pocket (`0.22–0.35`), breakdown, 32nd-note finale |
 
 **The 18 voices (`./trackpad-drum-solo voices`):**
 - **12 Percussion:** `kick`, `sub_kick`, `snare`, `rimshot`, `hat_closed`, `hat_open`, `crash`, `clap`, `tom_high`, `tom_mid`, `tom_floor`, `cowbell` (`hat_closed` immediately chokes ringing `hat_open`)
@@ -143,19 +147,22 @@ Three drummer-written presets ship in `presets/` (indexed in `presets/_manifest.
 ### 1. Build (macOS with Force Touch trackpad, Swift 5.7+ / Xcode CLT)
 
 ```bash
-./build.sh                 # native arm64/x86_64 binary + ad-hoc codesign
-./build.sh --universal     # universal arm64 + x86_64 binary via lipo
-./build.sh --check         # verify toolchain and Swift sources without linking
+./build.sh                 # native arm64/x86_64 binary (linker-signed automatically)
+./build.sh --universal     # universal arm64 + x86_64 binary via lipo (ad-hoc signed)
+./build.sh --sign          # explicitly run ad-hoc codesign (-s -) on native builds
+./build.sh --check         # type-check Swift sources without linking a binary
 ```
 
 Runs from Terminal without disabling SIP or adding special entitlements. (Cannot run inside the Mac App Sandbox because of `MultitouchSupport.framework`.)
 
-### 2. Inspect voices & preview over speakers first (zero motor wear)
+### 2. Browse presets, inspect voices & preview over speakers first (zero motor wear)
 
 ```bash
+./trackpad-drum-solo list
 ./trackpad-drum-solo voices
 ./trackpad-drum-solo demo --preview
-./trackpad-drum-solo play presets/blue-man-glass.json --render-wav renders/blue-man-glass.wav
+./trackpad-drum-solo play wipe-out --preview
+./trackpad-drum-solo play blue-man-glass --render-wav renders/blue-man-glass.wav
 ```
 
 ### 3. Calibrate your trackpad glass (10 seconds, gentle `0.35` amp)
@@ -170,14 +177,20 @@ Set your MacBook bare on a hard wooden desk, keep your hands off it, and run:
 
 ### 4. Perform live (speakers muted!)
 
-Mute system volume, lift your hands off the trackpad, and play:
+`play` accepts either a **short preset slug** (from `./trackpad-drum-solo list`) or any path to a `<score.json>` file. Mute system volume, lift your hands off the trackpad, and play:
 
 ```bash
+# Quick short-slug runs on an external Magic Trackpad 2+ (drop --external for built-in MBP trackpad)
+./trackpad-drum-solo play wipe-out --external
+./trackpad-drum-solo play seven-nation-army --external
+./trackpad-drum-solo play around-the-world --external
+./trackpad-drum-solo play we-will-rock-you --external
+
 # Quick hero demo using your calibrated glass profile
 ./trackpad-drum-solo demo --glass glass_profile.json --require-muted
 
 # Full single-take recording mode (5s camera slate + sync clap + muted gate)
-./trackpad-drum-solo play presets/blue-man-glass.json \
+./trackpad-drum-solo play blue-man-glass \
   --glass glass_profile.json \
   --max-amp 0.75 \
   --slate 5 \
@@ -185,7 +198,7 @@ Mute system volume, lift your hands off the trackpad, and play:
   --require-muted
 ```
 
-**All `play` / `demo` flags:**
+**All `play <slug|score.json>` / `demo` flags:**
 
 | Flag | Default | Purpose |
 |---|---|---|

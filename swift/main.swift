@@ -9,7 +9,8 @@ func printUsage() {
     Mute your Mac. Your trackpad plays a 12-piece drum kit + 6 pitched PVC tubes.
 
     USAGE:
-      trackpad-drum-solo play <score.json> [options]
+      trackpad-drum-solo play <slug|score.json> [options]
+      trackpad-drum-solo list                           List all built-in presets from presets/_manifest.json
       trackpad-drum-solo demo [options]                 Shortcut for presets/blue-man-glass.json
       trackpad-drum-solo calibrate [options]            10s gentle glass resonance calibration
       trackpad-drum-solo voices [--glass <path>]        List all 12 percussion + 6 PVC tube specs
@@ -72,6 +73,34 @@ func printVoices(glassPath: String?) {
     print("")
     print("  Choke rule: hat_closed immediately chokes any ringing hat_open.")
     print("  Rudiments:  single | flam (-18ms) | drag (-36,-18ms) | double (+32ms) | buzz (4x20ms)")
+    print("")
+}
+
+func printPresetsList() {
+    guard let manifest = loadPresetManifest(), !manifest.presets.isEmpty else {
+        failCLI("could not load presets/_manifest.json. Run from the repository root or pass a direct <score.json> path.")
+    }
+
+    func pad(_ s: String, _ w: Int) -> String {
+        s.padding(toLength: w, withPad: " ", startingAt: 0)
+    }
+
+    print("")
+    print("  TRACKPAD DRUM SOLO — PRESET LIBRARY (\(manifest.presets.count) presets)")
+    print("  -----------------------------------------------------------------------------------------------")
+    print("  \(pad("SLUG", 22)) \(pad("BPM", 5))  \(pad("STYLE", 32))  DESCRIPTION")
+    print("  -----------------------------------------------------------------------------------------------")
+    for entry in manifest.presets {
+        let bpmStr = entry.bpm.map { String(format: "%3.0f", $0) } ?? "  -"
+        let styleStr = entry.style ?? ""
+        let descStr = entry.description ?? (entry.title ?? "")
+        print("  \(pad(entry.slug, 22)) \(pad(bpmStr, 5))  \(pad(styleStr, 32))  \(descStr)")
+    }
+    print("")
+    print("  Play any preset by short slug:")
+    let sampleSlug = manifest.presets.first?.slug ?? "wipe-out"
+    print("    ./trackpad-drum-solo play \(sampleSlug) --external")
+    print("    ./trackpad-drum-solo play \(sampleSlug) --preview")
     print("")
 }
 
@@ -160,9 +189,10 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
         i += 1
     }
 
-    guard let resolvedScorePath = scorePath else {
-        failCLI("play requires <score.json>. Example: ./trackpad-drum-solo play presets/blue-man-glass.json", code: 64)
+    guard let requestedScoreArg = scorePath else {
+        failCLI("play requires <slug|score.json>. Example: ./trackpad-drum-solo play wipe-out --external (or run ./trackpad-drum-solo list)", code: 64)
     }
+    let resolvedScorePath = resolveScorePath(requestedScoreArg)
 
     do {
         let score = try loadScore(at: resolvedScorePath)
@@ -286,6 +316,17 @@ switch subcommand {
 case "play":
     handlePlayCommand(defaultScorePath: nil, options: subArgs)
 
+case "list":
+    for arg in subArgs {
+        if arg == "-h" || arg == "--help" {
+            printUsage()
+            exit(0)
+        } else {
+            failCLI("unknown option \"\(arg)\" for list. See --help.", code: 64)
+        }
+    }
+    printPresetsList()
+
 case "demo":
     let defaultDemo = resolveRepoRelativePath("presets/blue-man-glass.json")
     handlePlayCommand(defaultScorePath: defaultDemo, options: subArgs)
@@ -310,5 +351,5 @@ case "voices":
     printVoices(glassPath: glassPath)
 
 default:
-    failCLI("unknown subcommand \"\(subcommand)\". Try play, demo, calibrate, voices, or --help.", code: 64)
+    failCLI("unknown subcommand \"\(subcommand)\". Try play, list, demo, calibrate, voices, or --help.", code: 64)
 }

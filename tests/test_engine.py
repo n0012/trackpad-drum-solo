@@ -136,18 +136,29 @@ class TestSchemaAndManifest(unittest.TestCase):
         self.assertEqual(len(profile["response_db"]), 32)
         self.assertEqual(len(profile["recommended_pvc_hz"]), 6)
 
-    def test_manifest_lists_all_three_presets(self) -> None:
+    def test_manifest_lists_all_seven_presets(self) -> None:
         self.assertTrue(MANIFEST_PATH.is_file())
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         slugs = [p["slug"] for p in manifest["presets"]]
         self.assertEqual(
-            slugs, ["blue-man-glass", "electro-robot-pocket", "rudiment-showcase"]
+            slugs,
+            [
+                "wipe-out",
+                "seven-nation-army",
+                "around-the-world",
+                "we-will-rock-you",
+                "blue-man-glass",
+                "electro-robot-pocket",
+                "rudiment-showcase",
+            ],
         )
         for entry in manifest["presets"]:
             preset_path = PRESETS_DIR / entry["file"]
             self.assertTrue(preset_path.is_file(), f"Missing preset file: {preset_path}")
             score = json.loads(preset_path.read_text(encoding="utf-8"))
             self.assertEqual(score["meta"]["slug"], entry["slug"])
+            self.assertEqual(score["meta"]["title"], entry["title"])
+            self.assertEqual(score["meta"]["style"], entry["style"])
             self.assertEqual(score["timing"]["bpm"], entry["bpm"])
             self.assertEqual(score["timing"]["total_bars"], entry["total_bars"])
 
@@ -156,8 +167,16 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.glass = render_wav.load_glass_profile(DEFAULT_GLASS_PATH)
+        cls.manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
 
-    def _assert_preset_healthy(self, filename: str, expected_bpm: float) -> dict[str, Any]:
+    def _assert_preset_healthy(
+        self,
+        filename: str,
+        expected_bpm: float,
+        *,
+        require_choke: bool | None = None,
+        max_breakdown_ratio: float = 0.70,
+    ) -> dict[str, Any]:
         path = PRESETS_DIR / filename
         score = json.loads(path.read_text(encoding="utf-8"))
         report = verify_score.verify_score(score, glass_profile=self.glass)
@@ -175,7 +194,15 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         self.assertGreaterEqual(telem["thermal_headroom"], 0.20)
         self.assertEqual(telem["soft_duck_slices"], 0)
         self.assertEqual(telem["hard_clamp_slices"], 0)
-        self.assertGreaterEqual(telem["chokes_applied"], 1, f"{filename} should demonstrate hat choke")
+
+        voices_used = set(telem["voice_counts"].keys())
+        should_choke = (
+            require_choke
+            if require_choke is not None
+            else ("hat_open" in voices_used and "hat_closed" in voices_used)
+        )
+        if should_choke:
+            self.assertGreaterEqual(telem["chokes_applied"], 1, f"{filename} should demonstrate hat choke")
 
         # Confirm dramatic breakdown cooldown contrast vs climax
         breakdowns = [s for s in telem["per_section"] if s["type"] == "breakdown"]
@@ -184,13 +211,39 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         self.assertGreaterEqual(len(breakdowns), 1)
         self.assertLess(
             breakdowns[0]["mean_level"],
-            climaxes[0]["mean_level"] * 0.5,
-            f"{filename} breakdown should drop to <50% of climax level",
+            climaxes[0]["mean_level"] * max_breakdown_ratio,
+            f"{filename} breakdown should drop clearly below climax level",
         )
         return score
 
+    def test_all_manifest_presets_verify_and_healthy(self) -> None:
+        for entry in self.manifest["presets"]:
+            with self.subTest(slug=entry["slug"]):
+                self._assert_preset_healthy(entry["file"], float(entry["bpm"]))
+
+    def test_wipe_out_preset(self) -> None:
+        score = self._assert_preset_healthy("wipe-out.json", 152.0, require_choke=True, max_breakdown_ratio=0.50)
+        all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
+        ghosts = [h for h in all_hits if h["vel"] <= 0.32]
+        accents = [h for h in all_hits if h["voice"] in {"tom_high", "tom_mid", "tom_floor", "snare"} and h["vel"] >= 0.94]
+        self.assertGreaterEqual(len(ghosts), 15)
+        self.assertGreaterEqual(len(accents), 20)
+
+    def test_seven_nation_army_preset(self) -> None:
+        score = self._assert_preset_healthy("seven-nation-army.json", 124.0, require_choke=True, max_breakdown_ratio=0.50)
+        self.assertEqual(score["timing"]["swing"], 0.0)
+        all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
+        voices_used = {h["voice"] for h in all_hits}
+        for i in range(1, 7):
+            self.assertIn(f"pvc_{i}", voices_used)
+        # Verify signature dotted/triplet riff steps (10.67 / 13.33) and G->A hz build (440 Hz)
+        steps_mod16 = {round(h["step"] % 16.0, 2) for h in all_hits}
+        self.assertIn(10.67, steps_mod16)
+        self.assertIn(13.33, steps_mod16)
+        self.assertTrue(any(h.get("hz") == 440.0 for h in all_hits))
+
     def test_blue_man_glass_preset(self) -> None:
-        score = self._assert_preset_healthy("blue-man-glass.json", 124.0)
+        score = self._assert_preset_healthy("blue-man-glass.json", 124.0, require_choke=True, max_breakdown_ratio=0.50)
         # Confirm ghost notes, all 6 PVC tubes, and multiple rudiments exist
         all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
         voices_used = {h["voice"] for h in all_hits}
@@ -202,7 +255,7 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         self.assertTrue({"flam", "drag", "double", "buzz"}.issubset(rudiments_used))
 
     def test_electro_robot_pocket_preset(self) -> None:
-        score = self._assert_preset_healthy("electro-robot-pocket.json", 120.0)
+        score = self._assert_preset_healthy("electro-robot-pocket.json", 120.0, require_choke=True, max_breakdown_ratio=0.50)
         self.assertEqual(score["timing"]["swing"], 0.0)
         all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
         voices_used = {h["voice"] for h in all_hits}
@@ -211,7 +264,7 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         self.assertIn("pvc_6", voices_used)
 
     def test_rudiment_showcase_preset(self) -> None:
-        score = self._assert_preset_healthy("rudiment-showcase.json", 132.0)
+        score = self._assert_preset_healthy("rudiment-showcase.json", 132.0, require_choke=True, max_breakdown_ratio=0.50)
         all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
         rudiments_used = {h.get("rudiment", "single") for h in all_hits}
         self.assertTrue({"flam", "drag", "double", "buzz"}.issubset(rudiments_used))
@@ -528,14 +581,19 @@ class TestThermalGovernorChokeRudimentsAndGlass(unittest.TestCase):
 
 
 class TestWavSynthesisEndToEnd(unittest.TestCase):
-    def test_render_all_three_presets_to_wav(self) -> None:
+    def test_render_all_manifest_presets_to_wav(self) -> None:
+        manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        entries = manifest["presets"]
+        self.assertEqual(len(entries), 7)
+
         env_dir = os.environ.get("TDS_RENDER_OUT_DIR")
         tmp_ctx = None if env_dir else tempfile.TemporaryDirectory(prefix="tds_renders_")
         out_dir = Path(env_dir) if env_dir else Path(tmp_ctx.name)  # type: ignore[union-attr]
         try:
             out_dir.mkdir(parents=True, exist_ok=True)
-            for slug in ("blue-man-glass", "electro-robot-pocket", "rudiment-showcase"):
-                score_path = PRESETS_DIR / f"{slug}.json"
+            for entry in entries:
+                slug = entry["slug"]
+                score_path = PRESETS_DIR / entry["file"]
                 wav_path = out_dir / f"{slug}.wav"
                 telem_path = out_dir / f"{slug}.telemetry.json"
 

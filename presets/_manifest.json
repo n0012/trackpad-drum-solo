@@ -4,6 +4,50 @@
   "default_demo_slug": "blue-man-glass",
   "presets": [
     {
+      "slug": "wipe-out",
+      "title": "Wipe Out",
+      "file": "wipe-out.json",
+      "style": "Surf-Rock Tom & Snare Solo + C-Blues PVC",
+      "bpm": 152.0,
+      "total_bars": 26,
+      "approx_duration_seconds": 44.6,
+      "featured": true,
+      "description": "The Surfaris Wipe Out homage: iconic accented 16th-note tom/snare solo cadence with ghost taps, C-blues surf PVC riff, low-tide cooldown, and solo finale."
+    },
+    {
+      "slug": "seven-nation-army",
+      "title": "Seven Nation Army",
+      "file": "seven-nation-army.json",
+      "style": "Blue Man Group PVC Stadium Anthem",
+      "bpm": 124.0,
+      "total_bars": 24,
+      "approx_duration_seconds": 50.4,
+      "featured": true,
+      "description": "The White Stripes Seven Nation Army for pitched PVC tubes: bare E-minor stadium riff building through four-on-the-floor kick, G-to-A pre-chorus, and stadium climax."
+    },
+    {
+      "slug": "around-the-world",
+      "title": "Around the World (Glass House)",
+      "file": "around-the-world.json",
+      "style": "Daft Punk French House / PVC Funk",
+      "bpm": 123.0,
+      "total_bars": 22,
+      "approx_duration_seconds": 46.9,
+      "featured": true,
+      "description": "Direct reachy-beat-robots sequel: 123 BPM four-on-the-floor kick, choked house open hats, funky Am-C-Em-D PVC bassline, and staccato vocoder PVC hook."
+    },
+    {
+      "slug": "we-will-rock-you",
+      "title": "We Will Rock You (Glass Arena)",
+      "file": "we-will-rock-you.json",
+      "style": "Queen Arena Stomp-Clap / PVC Rock Anthem",
+      "bpm": 82.0,
+      "total_bars": 16,
+      "approx_duration_seconds": 51.8,
+      "featured": true,
+      "description": "Unmistakable 82 BPM stomp-stomp-clap arena anthem built for a wooden desk with the E4-D4-C4-B3-A3 PVC chorus hook and a Brian May-style PVC solo climax."
+    },
+    {
       "slug": "blue-man-glass",
       "title": "Blue Man Glass",
       "file": "blue-man-glass.json",
