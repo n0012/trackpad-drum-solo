@@ -1,18 +1,18 @@
 # Playing Drums and Glass Bells on a Muted Magic Trackpad
 
-*Force Touch acoustics, a 125 Hz USB-C HID bug, thermal caps, and an offline WAV loop for composing grooves.*
+*Force Touch acoustics, thermal caps, holiday glass bells, and an offline WAV loop for composing grooves.*
 
 ---
 
 Sunday night I saw [Sanyam Verma](https://in.linkedin.com/in/sanyam-verma)'s LinkedIn clip of Cody Collier's [`os6/nospeaker`](https://github.com/os6/nospeaker), a single Swift file that vibrates an Apple trackpad fast enough to produce audible sound with system speakers muted. I reposted it with a quick line: *"creative hack of the day! trackpad drum solo up next on my mbp!"*
 
-I play a Roland TD-17 electronic kit at home (MIDI-modded for computer and PS3), so my first question was whether a Force Touch trackpad could hold a drum pocket. One evening, a slow-motion USB-C bug, and a December detour into tubular bells later, the repo is up at [`github.com/n0012/trackpad-drum-solo`](https://github.com/n0012/trackpad-drum-solo).
+I play a Roland TD-17 electronic kit at home (MIDI-modded for computer and PS3), so my first question was whether a Force Touch trackpad could hold a drum pocket. One evening and a December detour into tubular bells later, the repo is up at [`github.com/n0012/trackpad-drum-solo`](https://github.com/n0012/trackpad-drum-solo).
 
 > **[INSERT: Embedded single-take video of the live muted trackpad performance (system volume muted on screen, terminal showing the green `SPEAKERS MUTED` badge and ANSI TUI, hands off the glass, bare wooden desk audio live).]**
 
-One hardware caveat: all live haptic testing so far ran on an **Apple Silicon Mac with a USB-C connected external Magic Trackpad (`--external`)** sitting bare on wood. External trackpads are replaceable while testing actuator limits, and USB-C caught a HID polling bug I would have missed on internal SPI. Built-in MacBook Pro support (`4 ms` SPI) and microphone calibration compile into the same binary.
+One hardware caveat: all live haptic testing so far ran on an **Apple Silicon Mac with a USB-C connected external Magic Trackpad (`--external`)** sitting bare on wood (handy while testing actuator limits, since external trackpads are replaceable). Built-in MacBook Pro support (`4 ms` SPI) and microphone calibration compile into the same binary.
 
-## Why PVC pipes and glass bells beat a rock kit
+## Tuning for glass instead of faking a rock kit
 
 A Force Touch trackpad doesn't click mechanically; a linear resonant actuator under fixed glass fires micro-pulses instead. `nospeaker` loads Apple's private `MultitouchSupport.framework` via `dlopen` (no SIP changes or entitlements) and sends `CFDictionary` payloads to `MTActuationCreateFromDictionary` and `MTActuationActuate`, mixing a Gaussian `BaseWaveform` with up to 6 sine tones per slice.
 
@@ -24,15 +24,7 @@ The 19th voice came from the calendar. Rock rolls work on glass, yet in December
 
 To dodge per-unit dead spots, `./trackpad-drum-solo calibrate` sweeps 32 log-spaced probes (`120`–`3,600 Hz`, `0.35` amp, `140 ms` on / `120 ms` gap), captures via `AVAudioEngine`, runs Goertzel dB math, and writes `glass_profile.json` so `--glass` nudges PVC tubes onto peaks.
 
-> **[INSERT (optional): Measured `glass_profile.json` peaks/dead spots and the live `hid latency` summary line from the recorded take.]**
-
-## The 125 Hz USB-C bug
-
-The CoreAudio speaker twin (`--preview`) sounded tight immediately. Then I plugged in the USB-C Magic Trackpad and ran `wipe-out` at 152 BPM, and it played in slow motion.
-
-My initial loop stepped fixed `0..<totalSlices` indices, firing synchronous `MTActuationActuate` (`IOHIDDeviceSetReport`) calls every `4.0 ms` (250 Hz). Built-in MacBook trackpads sit on fast internal SPI and swallow 250 Hz easily. An external USB-C Magic Trackpad polls HID at 125 Hz (`8 ms`), and Bluetooth sits around 66–90 Hz (`11`–`15 ms`). Pushing 250 packets/sec down a 125 Hz USB-C pipe saturated it 2× and dragged fast tempos behind real time.
-
-The fix touched `swift/HapticEngine.swift`, `swift/DrumSynth.swift`, and `swift/main.swift`. Live playback now locks to real wall-clock time via `mach_absolute_time()`, firing every hit due by `t` even after a slow packet. `HapticMotor` times each actuation with EWMA tracking: built-in trackpads keep `4.0 ms`, while `--external` defaults to `16.0 ms` (overridable via `--slice-ms 4..40`) and widens to `1.20 × ewmaActuateMs`. Wakeups snap to `min(t + effectiveSlice, nextHitTime)` for tight transients, while sustained PVC and `bell` tails stretch packet duration up to `26 ms` so notes ring smoothly. Variable slices quantize back into `4 ms` thermal ring slots, and each run prints `hid latency: avg X.X ms (max Y.Y ms) · slice Z.Z ms · actual A.As / score B.Bs`.
+> **[INSERT (optional): Measured `glass_profile.json` peaks and dead spots from calibration.]**
 
 ## Thermal caps (and why linear drumming hits louder)
 
