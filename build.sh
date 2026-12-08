@@ -18,7 +18,7 @@ for arg in "$@"; do
         --sign)      SIGN=1 ;;
         --check)     MODE="check" ;;
         -h|--help)
-            sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         *)
