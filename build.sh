@@ -2,24 +2,27 @@
 # Builds ./trackpad-drum-solo from swift/*.swift (zero third-party dependencies).
 #
 # Usage:
-#   ./build.sh               Build native binary for this Mac and ad-hoc sign it
-#   ./build.sh --universal   Build arm64 + x86_64 universal binary via lipo
+#   ./build.sh               Build native binary for this Mac (linker-signed automatically)
+#   ./build.sh --universal   Build arm64 + x86_64 universal binary via lipo (ad-hoc signed)
+#   ./build.sh --sign        Explicitly run ad-hoc codesign (-s -) on native builds
 #   ./build.sh --check       Type-check Swift sources without linking a binary
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
 MODE="native"
+SIGN=0
 for arg in "$@"; do
     case "$arg" in
         --universal) MODE="universal" ;;
+        --sign)      SIGN=1 ;;
         --check)     MODE="check" ;;
         -h|--help)
-            sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         *)
-            printf '\n  trackpad-drum-solo: unknown option "%s" (try --universal, --check, or --help)\n\n' "$arg" >&2
+            printf '\n  trackpad-drum-solo: unknown option "%s" (try --universal, --sign, --check, or --help)\n\n' "$arg" >&2
             exit 64
             ;;
     esac
@@ -98,7 +101,9 @@ else
     swiftc "${COMMON_FLAGS[@]}" -target "${ARCH}-apple-macos${TARGET_MIN}" "${SOURCES[@]}" -o ".build/${OUT_BIN}"
 fi
 
-codesign -s - -f ".build/${OUT_BIN}" >/dev/null 2>&1 || true
+if [ "$MODE" = "universal" ] || [ "$SIGN" -eq 1 ]; then
+    codesign -s - -f ".build/${OUT_BIN}" >/dev/null 2>&1 || true
+fi
 mv -f ".build/${OUT_BIN}" "./${OUT_BIN}"
 chmod +x "./${OUT_BIN}"
 
